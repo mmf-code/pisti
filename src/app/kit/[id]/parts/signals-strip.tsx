@@ -23,13 +23,17 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
     );
   }
   const cur = s.reasons.find((r) => r.id === pick) ?? s.reasons[0];
+  const lowStarRead = s.reasons[0]?.lowStar?.of ?? 0;
+  const named = (r: (typeof s.reasons)[number]) => r.count + (r.lowStar?.count ?? 0);
   return (
     <section aria-labelledby="signals-title" className="flex-none rounded-[14px] border border-rule bg-sheet">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-rule px-4 py-2 sm:px-5">
         <h2 id="signals-title" className="text-[0.9rem] font-bold">
           Neden iade, neden şikâyet
         </h2>
-        <span className="text-[0.78rem] text-ink-3">Satış verisi değil. {s.reviewCount} yorumdan kaçının bu nedeni andığını gösterir.</span>
+        <span className="text-[0.78rem] text-ink-3">
+          Satış verisi değil. {lowStarRead ? `Sırayla okunan ${s.reviewCount} yorum ve ayrıca okunan düşük puanlı ${lowStarRead} yorum içinde bu nedeni ananları gösterir.` : `${s.reviewCount} yorumdan kaçının bu nedeni andığını gösterir.`}
+        </span>
       </div>
       <div className="px-4 py-2.5 sm:px-5">
         <div role="group" aria-label="Nedenler" className="flex flex-wrap gap-1.5">
@@ -41,10 +45,10 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
               onClick={() => setPick(r.id)}
               className={`btn h-[30px] min-h-0 gap-1.5 px-2.5 text-[0.8rem] ${
                 r.id === cur.id ? "bg-ink text-sheet" : "border border-rule bg-sheet text-ink hover:border-ink-2"
-              } ${r.count === 0 && r.id !== cur.id ? "text-ink-3" : ""}`}
+              } ${named(r) === 0 && r.id !== cur.id ? "text-ink-3" : ""}`}
             >
               {r.label}
-              <span className="num font-medium opacity-80">{r.count}</span>
+              <span className="num font-medium opacity-80">{named(r)}</span>
             </button>
           ))}
         </div>

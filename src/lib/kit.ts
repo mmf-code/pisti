@@ -38,6 +38,7 @@ export type CorpusItem = {
   step: "source" | "sources";
   seller?: string;
   rating?: number;
+  sample?: "low";
 };
 
 export type ReasonId = "iade" | "ariza" | "beklenti" | "olcu" | "kargo" | "fiyat";
@@ -48,6 +49,7 @@ export type ReasonCount = {
   count: number;
   pct: number | null;
   phrase: string;
+  lowStar?: { count: number; of: number };
   quotes: { textId: string; quote: string; site: string; url: string }[];
 };
 
