@@ -1,26 +1,199 @@
 @import "tailwindcss";
 
+/*
+  Light only, on purpose: the kit is read on a projector in a bright hall and printed as a PDF.
+  Paper and ink are cool grey-green; the one accent is a highlighter yellow that marks evidence.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #eef1ec;
+  --sheet: #f9faf7;
+  --ink: #17201b;
+  --ink-2: #46524b;
+  --ink-3: #6a756e;
+  --rule: #cdd4cd;
+  --rule-strong: #9aa59d;
+  --marker: #f4db4a;
+  --marker-soft: #f8e98c;
+  --praise: #2e6a4c;
+  --complaint: #a4412e;
+  --question: #2b5687;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-marker: var(--marker);
+  --color-praise: var(--praise);
+  --color-complaint: var(--complaint);
+  --color-question: var(--question);
+  --font-sans: var(--font-plex);
+  --font-display: var(--font-bricolage);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plex), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  font-feature-settings: "tnum" 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), var(--font-plex), sans-serif;
+  text-wrap: balance;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--marker);
+  color: var(--ink);
+}
+
+/* Evidence: the customer's own words, marked like a highlighter on paper. */
+.mark {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0.18em,
+    var(--marker-soft) 0.18em,
+    var(--marker-soft) calc(100% - 0.06em),
+    transparent calc(100% - 0.06em)
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.15em;
+}
+
+/* Price ruler */
+.ruler-line {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--rule-strong) 0 1px,
+    transparent 1px 10%
+  );
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+  user-select: none;
+}
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+.btn-ink {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.btn-ink:hover:not(:disabled) {
+  background: #2a352f;
+}
+.btn-line {
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  background: var(--sheet);
+}
+.btn-line:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--ink-2);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* A step that is running pulses; nothing else on the page moves on its own. */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  animation: pulse-ring 1.4s var(--ease-out) infinite;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.arrive {
+  animation: arrive 320ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse::after {
+    animation: none;
+    opacity: 0.4;
+    transform: scale(1.4);
+  }
+  .arrive {
+    animation: none;
+  }
+  .btn {
+    transition: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
 }

@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { BRAND } from "@/lib/brand";
+import { getKit } from "@/lib/store";
+import { KitView } from "./kit-view";
+
+export async function generateMetadata(props: PageProps<"/kit/[id]">): Promise<Metadata> {
+  const { id } = await props.params;
+  const kit = await getKit(id);
+  const name = kit?.product?.name;
+  return { title: name ? `${name} satış kiti | ${BRAND.name}` : `Satış kiti | ${BRAND.name}` };
+}
+
+export default async function KitPage(props: PageProps<"/kit/[id]">) {
+  await connection();
+  const { id } = await props.params;
+  const kit = await getKit(id);
+  if (!kit) notFound();
+  return <KitView initial={kit} />;
+}
