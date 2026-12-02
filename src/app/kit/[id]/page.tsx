@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BRAND } from "@/lib/brand";
+import { settleStale } from "@/lib/kit";
 import { getKit } from "@/lib/store";
 import { Workbench } from "./workbench";
 
@@ -17,5 +18,5 @@ export default async function KitPage(props: PageProps<"/kit/[id]">) {
   const { id } = await props.params;
   const kit = await getKit(id);
   if (!kit) notFound();
-  return <Workbench initial={kit} />;
+  return <Workbench initial={settleStale(kit)} />;
 }
