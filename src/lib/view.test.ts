@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Kit, Offer } from "./kit";
 import { siteMeta } from "./site-logos.ts";
-import { fixesOf, marketView, platformOf, scanView, stepPhase, verdictOf } from "./view.ts";
+import { fixesOf, marketLanes, marketView, platformOf, priceScale, scanView, stepPhase, verdictOf } from "./view.ts";
 
 const offer = (o: Partial<Offer>): Offer => ({
   site: "Trendyol",
@@ -174,4 +174,37 @@ test("fixesOf ignores a fixes value without an items list instead of crashing th
   assert.equal(fixesOf(k), undefined);
   k.fixes = { pageRead: false, items: [] };
   assert.deepEqual(fixesOf(k), { pageRead: false, items: [] });
+});
+
+test("marketLanes groups sellers under their shop, cheapest shop first, your page last", () => {
+  const offers = [
+    offer({ site: "Arzum", price: 3299, isSource: true }),
+    offer({ site: "Hepsiburada/OrnekHome", price: 1717 }),
+    offer({ site: "Trendyol/ORNEKSTAR", price: 1699 }),
+    offer({ site: "Trendyol/ORNEK TİCARET", price: 1750 }),
+    offer({ site: "Teknosa", price: null }),
+    offer({ site: "Amazon", price: 9999, outlier: true }),
+  ];
+  const v = marketView(kitWith(offers, { min: 1699, max: 3299, median: 1750, sourcePrice: 3299, positionPct: 100, siteCount: 3, summary: "" }))!;
+  const lanes = marketLanes(v, (p) => siteMeta(p).key);
+  assert.deepEqual(lanes.map((l) => [l.key, l.rows.length, l.min]), [["trendyol.com", 2, 1699], ["hepsiburada.com", 1, 1717], ["you", 1, 3299]]);
+  assert.deepEqual(lanes[0].rows.map((r) => r.seller), ["ORNEKSTAR", "ORNEK TİCARET"]);
+});
+
+test("priceScale cuts the axis only when your price is far outside the others", () => {
+  const far = priceScale([1700, 1750, 2030], 3299);
+  assert.equal(far.broken, "high");
+  assert.ok(far.at(1700) < far.at(1750) && far.at(1750) < far.at(2030) && far.at(2030) < far.at(3299));
+  assert.ok(far.at(2030) <= 0.78 && far.at(3299) > 0.9);
+
+  const low = priceScale([1700, 2030], 900);
+  assert.equal(low.broken, "low");
+  assert.ok(low.at(900) < 0.1 && low.at(1700) >= 0.22);
+
+  const inside = priceScale([1700, 2030], 1800);
+  assert.equal(inside.broken, null);
+  assert.ok(inside.at(1700) < inside.at(1800) && inside.at(1800) < inside.at(2030));
+
+  assert.equal(priceScale([500], null).at(500), 0.5);
+  assert.equal(priceScale([], 500).at(500), 0.5);
 });

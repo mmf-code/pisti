@@ -1,15 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import { siteMeta } from "@/lib/site-logos";
-import { scanView, verdictOf, type MarketView, type Phase, type Row } from "@/lib/view";
+import { marketLanes, priceScale, scanView, verdictOf, type MarketView, type Phase, type Row } from "@/lib/view";
 import { SiteLogo } from "./icons";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
-const STOCK_DOT = (r: Row) => (r.inStock === false ? "out" : r.inStock == null ? "unknown" : "in");
+const COMPACT_LANES = 6;
 
 export function MarketPanel({
   kit,
@@ -18,6 +18,7 @@ export function MarketPanel({
   market,
   selected,
   onSelect,
+  onExpand,
 }: {
   kit: Kit;
   step: Step;
@@ -25,6 +26,7 @@ export function MarketPanel({
   market: MarketView | null;
   selected: string | null;
   onSelect: (siteKey: string | null) => void;
+  onExpand?: () => void;
 }) {
   const scan = scanView(kit);
   const others = market?.rows.filter((r) => !r.isSource) ?? [];
@@ -37,13 +39,17 @@ export function MarketPanel({
     <section aria-label="Pazar" className="flex-none rounded-[14px] border border-rule bg-sheet px-5 pt-4 pb-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <Verdict market={market} step={step} phase={phase} />
-        <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">{meta}</span>
+        <span className="flex items-center gap-3">
+          <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">{meta}</span>
+          {market && onExpand && (
+            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 px-3 text-[0.8rem]">
+              Bütün teklifler
+            </button>
+          )}
+        </span>
       </div>
       {market ? (
-        <>
-          <PriceStrip market={market} selected={selected} onSelect={onSelect} />
-          <Rows market={market} selected={selected} onSelect={onSelect} />
-        </>
+        <MarketChart market={market} selected={selected} onSelect={onSelect} maxLanes={COMPACT_LANES} onMore={onExpand} />
       ) : (
         <ScanWall kit={kit} phase={phase} />
       )}
@@ -140,10 +146,51 @@ function ScanWall({ kit, phase }: { kit: Kit; phase: Phase }) {
   );
 }
 
-function PriceStrip({ market, selected, onSelect }: { market: MarketView; selected: string | null; onSelect: (k: string | null) => void }) {
+function cardTone(r: Row, cheapest: boolean): string {
+  if (r.isSource) return "border-ink bg-marker";
+  if (r.inStock === false) return "border-ink-3 bg-sheet";
+  if (cheapest) return "border-praise bg-praise";
+  return r.inStock == null ? "border-ink-3 bg-ink-3" : "border-ink bg-ink";
+}
+
+const sellerKey = (r: Row) => (r.seller ? r.seller.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim() : "");
+
+function hands(rows: Row[], x: (p: number) => number, gap: number): { r: Row; px: number; j: number; n: number }[] {
+  const out: { r: Row; px: number; j: number; n: number }[] = [];
+  let start = 0;
+  for (let i = 1; i <= rows.length; i++) {
+    if (i < rows.length && x(rows[i].price!) - x(rows[i - 1].price!) < gap) continue;
+    for (let k = start; k < i; k++) out.push({ r: rows[k], px: x(rows[k].price!), j: k - start, n: i - start });
+    start = i;
+  }
+  return out;
+}
+
+const linkArrow = (
+  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
+    <path d="M4 2h6v6M10 2 3 9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
+
+export function MarketChart({
+  market,
+  selected,
+  onSelect,
+  roomy = false,
+  maxLanes,
+  onMore,
+}: {
+  market: MarketView;
+  selected: string | null;
+  onSelect: (k: string | null) => void;
+  roomy?: boolean;
+  maxLanes?: number;
+  onMore?: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
-  const [tip, setTip] = useState<{ r: Row; x: number; y: number } | null>(null);
+  const [hot, setHot] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const reduce = useReducedMotion();
 
   useLayoutEffect(() => {
@@ -155,117 +202,211 @@ function PriceStrip({ market, selected, onSelect }: { market: MarketView; select
     return () => ro.disconnect();
   }, []);
 
-  const { lo, hi, median } = market;
-  const pad = 10;
-  const span = hi - lo || 1;
-  const x = (p: number) => pad + ((p - lo) / span) * Math.max(0, w - 2 * pad);
-  const kept = market.rows.filter((r) => r.price != null && !r.outlier);
-  const placeOrder = [...kept].sort((a, b) => Number(b.isSource) - Number(a.isSource));
-  const placed: { x: number; y: number; s: number }[] = [];
-  const ty = 22;
-  const laid = placeOrder.map((r) => {
-    const px = x(r.price!);
-    const sz = r.isSource ? 16 : 11;
-    let y = ty;
-    while (y < ty + 18 && placed.some((p) => Math.hypot(p.x - px, p.y - y) < (p.s + sz) / 2 + 1)) y += 6;
-    placed.push({ x: px, y, s: sz });
-    return { r, px, y, sz };
-  });
-  const dots = [...laid].sort((a, b) => Number(a.r.isSource) - Number(b.r.isSource));
-  const ax = x(median);
-  const you = dots.find((d) => d.r.isSource);
+  const all = useMemo(() => marketLanes(market, (p) => siteMeta(p).key), [market]);
+  const own = all.find((l) => l.isSource);
+  const shops = all.filter((l) => !l.isSource);
+  const shown = maxLanes && shops.length > maxLanes ? shops.slice(0, maxLanes) : shops;
+  const lanes = own ? [...shown, own] : shown;
+  const scale = priceScale(shown.flatMap((l) => l.rows.map((r) => r.price!)), own?.min ?? null);
+  const H = roomy ? 56 : 42;
+  const cw = roomy ? 15 : 12;
+  const ch = roomy ? 21 : 17;
+  const x = (p: number) => scale.at(p) * w;
+
+  const cards = lanes.flatMap((l) => l.rows);
+  const fallback = shown[0]?.rows[0] ?? own?.rows[0] ?? null;
+  const active = cards.find((r) => r.key === (hot ?? pinned)) ?? fallback;
+  const activeSeller = active && (hot ?? pinned) ? sellerKey(active) : "";
+  const alsoOn = active && sellerKey(active) ? [...new Set(shops.filter((l) => l.rows.some((r) => r.key !== active.key && sellerKey(r) === sellerKey(active)) && l.key !== siteMeta(active.platform).key).map((l) => siteMeta(l.platform).name))] : [];
+
+  const medianX = x(market.median);
+  const showMedian = scale.broken === null || (market.median >= scale.lo && market.median <= scale.hi);
+  const ownX = own ? x(own.min) : null;
+  const cutX = scale.broken === "high" ? 0.875 * w : scale.broken === "low" ? 0.125 * w : null;
+  const height = lanes.length * H;
+  let order = 0;
 
   return (
-    <div ref={box} className="relative mt-2 mb-1 h-[68px]" role="group" aria-label={`Fiyat çizgisi: ${fmtTL(lo)} ile ${fmtTL(hi)} arası, ortanca ${fmtTL(median)}`}>
-      {w > 0 && (
-        <>
-          <div className="absolute right-0 left-0 h-[2px] rounded-full bg-rule" style={{ top: ty - 1 }} aria-hidden />
-          <div className="absolute h-[22px] border-l-[1.5px] border-dashed border-ink" style={{ left: ax, top: 11 }} aria-hidden />
-          <span className="num absolute top-[50px] -translate-x-1/2 text-[0.72rem] font-semibold whitespace-nowrap" style={{ left: Math.min(Math.max(ax, 60), w - 60) }}>
-            Ortanca {fmtTL(median)}
-          </span>
-          {ax - pad > 110 && <span className="num absolute top-[50px] left-0 text-[0.72rem] text-ink-2">{fmtTL(lo)}</span>}
-          {w - pad - ax > 110 && <span className="num absolute top-[50px] right-0 text-[0.72rem] text-ink-2">{fmtTL(hi)}</span>}
+    <div className="mt-3">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 sm:grid-cols-[var(--head)_minmax(0,1fr)] sm:gap-x-4" style={{ "--head": roomy ? "240px" : "190px" } as React.CSSProperties}>
+        <span />
+        <div className="relative h-[20px]" aria-hidden>
+          {w > 0 && ownX != null && (
+            <span className="absolute top-0 -translate-x-1/2 rounded-[5px] bg-ink px-1.5 py-[1px] text-[0.7rem] font-bold whitespace-nowrap text-sheet" style={{ left: Math.min(Math.max(ownX, 16), w - 16) }}>
+              Siz
+            </span>
+          )}
+        </div>
 
-          {dots.map(({ r, px, y, sz }, i) => {
-            const key = siteMeta(r.platform).key;
-            const dim = selected && selected !== key && !r.isSource;
-            const state = STOCK_DOT(r);
+        <ul aria-label="Pazaryerleri">
+          {lanes.map((l) => {
+            const m = siteMeta(l.platform);
+            const sel = selected === l.key;
+            const body = (
+              <>
+                <SiteLogo logo={m.logo} mono={m.mono} size={roomy ? 32 : 28} />
+                <span className="min-w-0 max-sm:hidden">
+                  <b className={`block truncate font-semibold ${roomy ? "text-[0.95rem]" : "text-[0.86rem]"}`}>{l.isSource ? "Sizin sayfanız" : m.name}</b>
+                  <span className="num block truncate text-[0.72rem] text-ink-2">
+                    {l.isSource ? m.name : l.rows.length > 1 ? `${l.rows.length} satıcı, ${fmtTL(l.min)}'den` : (l.rows[0].seller ?? "tek teklif")}
+                  </span>
+                </span>
+              </>
+            );
             return (
-              <motion.button
-                key={r.key}
-                type="button"
-                tabIndex={-1}
-                aria-hidden
-                className={`absolute rounded-full ${r.isSource ? "z-[3]" : ""} ${selected === key ? "z-[2] outline-2 outline-offset-2 outline-ink" : ""}`}
-                style={{ left: px - sz / 2, top: y - sz / 2, width: sz, height: sz }}
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: EASE, delay: reduce ? 0 : r.isSource ? 0.25 + dots.length * 0.03 : i * 0.03 }}
-                whileHover={{ scale: 1.35 }}
-                onMouseEnter={() => setTip({ r, x: px, y: y - sz / 2 })}
-                onMouseLeave={() => setTip(null)}
-                onClick={() => !r.isSource && onSelect(selected === key ? null : key)}
-              >
-                <span
-                  className={`block h-full w-full rounded-full transition-opacity duration-150 ${dim ? "opacity-25" : ""} ${
-                    r.isSource
-                      ? "bg-marker shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]"
-                      : state === "in"
-                        ? "bg-praise shadow-[0_0_0_2px_var(--sheet)]"
-                        : state === "out"
-                          ? "bg-sheet shadow-[inset_0_0_0_2px_var(--ink-3),0_0_0_2px_var(--sheet)]"
-                          : "bg-ink-3 shadow-[0_0_0_2px_var(--sheet)]"
-                  }`}
-                />
-              </motion.button>
+              <li key={l.key} style={{ height: H }} className="flex items-center">
+                {l.isSource ? (
+                  <span className="flex min-w-0 items-center gap-2.5 px-1">{body}</span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-pressed={sel}
+                    onClick={() => onSelect(sel ? null : l.key)}
+                    title={`${m.name}: yorumlarını göster`}
+                    aria-label={`${m.name}, ${l.rows.length} satıcı, en ucuz ${fmtTL(l.min)}. Yorumlarını göster`}
+                    className={`flex w-full min-w-0 items-center gap-2.5 rounded-[9px] px-1 py-1 text-left transition-[background-color,opacity] duration-150 ${
+                      sel ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : "hover:bg-paper"
+                    } ${selected && !sel ? "opacity-50" : ""}`}
+                  >
+                    {body}
+                  </button>
+                )}
+              </li>
             );
           })}
+        </ul>
 
-          {you && (
-            <motion.span
-              className="pointer-events-none absolute -top-[6px] -translate-x-1/2 rounded-[5px] bg-ink px-1.5 py-[1px] text-[0.7rem] font-bold whitespace-nowrap text-sheet"
-              style={{ left: Math.min(Math.max(you.px, 24), w - 24) }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.2, delay: reduce ? 0 : 0.45 + dots.length * 0.03 }}
-            >
-              Siz
-            </motion.span>
+        <div ref={box} className="relative" style={{ height }} role="group" aria-label={`Fiyat grafiği: diğer teklifler ${fmtTL(scale.lo)} ile ${fmtTL(scale.hi)} arası, ortanca ${fmtTL(market.median)}`}>
+          {lanes.map((l, i) => (
+            <span
+              key={l.key}
+              aria-hidden
+              className={`absolute right-0 left-0 border-b border-rule ${l.isSource ? "border-b-0 bg-paper/70" : ""} ${selected === l.key ? "bg-paper" : ""} ${i === 0 ? "border-t" : ""}`}
+              style={{ top: i * H, height: H }}
+            />
+          ))}
+          {w > 0 && (
+            <>
+              {showMedian && <span aria-hidden className="absolute top-0 border-l-[1.5px] border-dashed border-ink/70" style={{ left: medianX, height }} />}
+              {ownX != null && <span aria-hidden className="absolute top-0 border-l-[1.5px] border-ink" style={{ left: ownX, height: height - H / 2 }} />}
+              {cutX != null && (
+                <span
+                  className="absolute top-0 w-[12px] -translate-x-1/2 bg-sheet"
+                  style={{ left: cutX, height, backgroundImage: "repeating-linear-gradient(-58deg, transparent 0 4px, var(--rule-strong) 4px 5px)" }}
+                  title="Ölçek burada kesildi: fiyatınız diğer tekliflerden çok uzakta"
+                >
+                  <span className="sr-only">Ölçek burada kesildi</span>
+                </span>
+              )}
+
+              {lanes.map((l, i) =>
+                hands(l.rows, x, cw + 1).map(({ r, px, j, n }) => {
+                  const mid = (n - 1) / 2;
+                  const spread = Math.min(6, (H - ch - 8) / Math.max(1, n - 1));
+                  const isActive = active?.key === r.key && Boolean(hot ?? pinned);
+                  const sameSeller = !isActive && activeSeller !== "" && sellerKey(r) === activeSeller;
+                  const dim = selected && selected !== l.key && !r.isSource;
+                  const cheapest = !r.isSource && r.price === scale.lo;
+                  const big = r.isSource ? 4 : 0;
+                  const delay = reduce ? 0 : 0.05 + order++ * 0.03;
+                  return (
+                    <motion.button
+                      key={r.key}
+                      type="button"
+                      aria-pressed={pinned === r.key}
+                      aria-label={`${r.isSource ? "Sizin sayfanız" : siteMeta(r.platform).name}${r.seller && !r.isSource ? `, ${r.seller}` : ""}, ${fmtTL(r.price!)}${r.inStock === false ? ", tükendi" : ""}`}
+                      className={`absolute rounded-[3px] border-[1.5px] ${cardTone(r, cheapest)} ${isActive ? "z-[5]" : r.isSource ? "z-[3]" : sameSeller ? "z-[2]" : ""} ${
+                        isActive ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : sameSeller ? "shadow-[0_0_0_2.5px_var(--marker)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
+                      } ${dim ? "opacity-25" : ""}`}
+                      style={{ left: px - (cw + big) / 2, top: i * H + (H - ch - big) / 2, width: cw + big, height: ch + big }}
+                      initial={{ opacity: 0, y: -10, rotate: 0 }}
+                      animate={{ opacity: dim ? 0.25 : 1, x: (j - mid) * 4, y: (j - mid) * spread, rotate: (j - mid) * Math.min(9, 30 / n), scale: isActive ? 1.3 : 1 }}
+                      transition={{ duration: 0.3, ease: EASE, delay, scale: { duration: 0.14, delay: 0 }, opacity: { duration: 0.2, delay: dim ? 0 : delay } }}
+                      onMouseEnter={() => setHot(r.key)}
+                      onMouseLeave={() => setHot(null)}
+                      onFocus={() => setHot(r.key)}
+                      onBlur={() => setHot(null)}
+                      onClick={() => setPinned(pinned === r.key ? null : r.key)}
+                    />
+                  );
+                }),
+              )}
+            </>
           )}
+        </div>
 
-          <AnimatePresence>
-            {tip && (
-              <motion.div
-                key="tip"
-                className="pointer-events-none absolute z-10 min-w-[150px] rounded-[10px] bg-ink px-3 py-2 text-sheet"
-                style={{ left: Math.min(Math.max(tip.x, 80), w - 80), top: tip.y, x: "-50%", y: "calc(-100% - 10px)" }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.12 }}
-                aria-hidden
-              >
-                <b className="block text-[0.85rem]">{tip.r.isSource ? "Sizin sayfanız" : tip.r.platform}</b>
-                {tip.r.seller && !tip.r.isSource && <span className="block text-[0.75rem] text-[#c3ccc6]">{tip.r.seller}</span>}
-                <span className="num block font-display text-[1.05rem] font-bold">{fmtTL(tip.r.price!)}</span>
-                {!tip.r.isSource && <span className="mt-1 block border-t border-[#34403a] pt-1 text-[0.72rem] text-[#aab5ae]">Yorumları için tıklayın</span>}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </>
+        <span />
+        <div className="num relative h-[22px] text-[0.72rem]" aria-hidden>
+          {w > 0 && (
+            <>
+              {showMedian && (
+                <span className="absolute top-[5px] -translate-x-1/2 font-semibold whitespace-nowrap" style={{ left: Math.min(Math.max(medianX, 62), w - 62) }}>
+                  Ortanca {fmtTL(market.median)}
+                </span>
+              )}
+              {(!showMedian || medianX - x(scale.lo) > 118) && (
+                <span className="absolute top-[5px] whitespace-nowrap text-ink-2" style={{ left: Math.max(0, x(scale.lo) - 6) }}>
+                  {fmtTL(scale.lo)}
+                </span>
+              )}
+              {scale.hi > scale.lo && (!showMedian || x(scale.hi) - medianX > 118) && (
+                <span className="absolute top-[5px] -translate-x-full whitespace-nowrap text-ink-2" style={{ left: x(scale.hi) + 6 }}>
+                  {fmtTL(scale.hi)}
+                </span>
+              )}
+              {ownX != null && scale.broken && (
+                <span className={`absolute top-[5px] font-semibold whitespace-nowrap ${scale.broken === "high" ? "right-0" : "left-0"}`}>{fmtTL(own!.min)}</span>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {maxLanes != null && shops.length > shown.length && (
+        <p className="mt-1 text-[0.78rem] text-ink-2">
+          En ucuz {shown.length} pazaryeri gösteriliyor.{" "}
+          <button type="button" onClick={onMore} className="font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+            {shops.length - shown.length} pazaryeri daha
+          </button>
+        </p>
       )}
+
+      {active && <OfferLine r={active} market={market} lo={scale.lo} alsoOn={alsoOn} />}
     </div>
   );
 }
 
-function Rows({ market, selected, onSelect }: { market: MarketView; selected: string | null; onSelect: (k: string | null) => void }) {
+function OfferLine({ r, market, lo, alsoOn }: { r: Row; market: MarketView; lo: number; alsoOn: string[] }) {
+  const m = siteMeta(r.platform);
+  const src = market.sourcePrice;
+  const gap = src != null && !r.isSource ? src - r.price! : null;
+  const cheapest = !r.isSource && r.price === lo;
+  return (
+    <div className="mt-2 flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-paper px-3 py-2 text-[0.84rem]">
+      <SiteLogo logo={m.logo} mono={m.mono} />
+      <span className="min-w-0">
+        <b className="font-semibold">{r.isSource ? "Sizin sayfanız" : m.name}</b>
+        <span className="ml-1.5 text-ink-2">{r.isSource ? m.name : (r.seller ?? "satıcı adı okunamadı")}</span>
+      </span>
+      <b className={`num font-display text-[1rem] ${r.isSource ? "rounded-[4px] bg-marker px-1" : ""}`}>{fmtTL(r.price!)}</b>
+      {cheapest && <span className="font-semibold text-praise">En ucuz</span>}
+      {gap != null && gap !== 0 && <span className={`num ${gap > 0 ? "text-complaint" : "text-praise"}`}>{gap > 0 ? `sizden ${fmtTL(gap)} ucuz` : `sizden ${fmtTL(-gap)} pahalı`}</span>}
+      {r.inStock === false && <span className="font-semibold text-ink-3">Tükendi</span>}
+      {alsoOn.length > 0 && <span className="text-ink-2">Aynı satıcı şurada da var: {alsoOn.join(", ")}.</span>}
+      <a href={r.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[0.8rem] font-semibold whitespace-nowrap underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+        {r.isSource ? "Sayfanızı aç" : "Teklifi aç"} {linkArrow}
+      </a>
+    </div>
+  );
+}
+
+export function OfferRows({ market, selected, onSelect }: { market: MarketView; selected: string | null; onSelect: (k: string | null) => void }) {
   const reduce = useReducedMotion();
   const rows = market.rows;
   const n = Math.ceil(rows.length / 2);
   return (
     <ul
-      className="scroll-quiet grid grid-cols-1 sm:grid-flow-col sm:grid-cols-2 sm:gap-x-7 sm:[grid-template-rows:repeat(var(--rows),auto)] min-[1100px]:max-h-[232px] min-[1100px]:overflow-auto"
+      className="scroll-quiet grid grid-cols-1 sm:grid-flow-col sm:grid-cols-2 sm:gap-x-7 sm:[grid-template-rows:repeat(var(--rows),auto)]"
       style={{ "--rows": n } as React.CSSProperties}
     >
       {rows.map((r, i) => {

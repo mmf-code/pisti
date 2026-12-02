@@ -10,10 +10,12 @@ import { ASK_TOGGLE_ID, AskPanel } from "./parts/ask-panel";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
-import { MarketPanel } from "./parts/market-panel";
+import { MarketChart, MarketPanel, OfferRows } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
+import { PanelWindow } from "./parts/panel-window";
 import { SignalsStrip } from "./parts/signals-strip";
 import { TopBar } from "./parts/top-bar";
+import { VoiceBars } from "./parts/voice-bars";
 import { VoicePanel } from "./parts/voice-panel";
 
 const POLL_MS = 1500;
@@ -30,6 +32,7 @@ export function Workbench({ initial }: { initial: Kit }) {
   const [highlight, setHighlight] = useState<InsightRef | null>(null);
   const [kitchenOpen, setKitchenOpen] = useKitchenOpen();
   const [askOpen, setAskOpen] = useState(false);
+  const [win, setWin] = useState<"market" | "voice" | null>(null);
   const closeAsk = useCallback(() => {
     setAskOpen(false);
     document.getElementById(ASK_TOGGLE_ID)?.focus();
@@ -110,12 +113,54 @@ export function Workbench({ initial }: { initial: Kit }) {
             onHover={setHighlight}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0">
-          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} />
+        <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
+          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} />
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
-          <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
+          <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
+            <VoicePanel
+              kit={kit}
+              step={step("analysis")}
+              phase={phase("analysis")}
+              selected={selected}
+              onSelect={setSelected}
+              highlight={highlight}
+              actions={
+                kit.voice && (
+                  <button type="button" onClick={() => setWin("voice")} className="btn btn-line h-[30px] min-h-0 px-3 text-[0.8rem] text-ink">
+                    Tam ekran
+                  </button>
+                )
+              }
+            />
+          </div>
         </div>
       </main>
+      <PanelWindow open={win === "market"} onClose={() => setWin(null)} title="Pazar: bütün teklifler" note={market ? `${market.rows.length} satır, ${market.keptCount} teklif grafikte` : undefined}>
+        {market && (
+          <div className="mx-auto max-w-[1180px] space-y-5">
+            <section aria-label="Fiyat grafiği" className="rounded-[14px] border border-rule bg-sheet px-4 pt-2 pb-4 sm:px-6">
+              <MarketChart market={market} selected={selected} onSelect={setSelected} roomy />
+              <p className="mt-3 text-[0.78rem] text-ink-2">
+                Her kart bir satıcının teklifi. Dolu kart stokta, boş kart tükenmiş, gri kartın stok bilgisi okunamadı. Aynı fiyattaki satıcılar yelpaze gibi açılır.
+              </p>
+            </section>
+            <section aria-label="Teklif listesi" className="rounded-[14px] border border-rule bg-sheet px-4 py-3 sm:px-6">
+              <h3 className="mb-1 text-[1rem] font-bold">Teklif listesi</h3>
+              <OfferRows market={market} selected={selected} onSelect={setSelected} />
+            </section>
+          </div>
+        )}
+      </PanelWindow>
+      <PanelWindow open={win === "voice"} onClose={() => setWin(null)} title="Müşteri sesi" note={kit.voice ? `${kit.voice.reviewCount} yorum okundu` : undefined}>
+        {kit.voice && (
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-5">
+            <VoiceBars voice={kit.voice} />
+            <div className="flex min-h-[70dvh] flex-col">
+              <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={null} />
+            </div>
+          </div>
+        )}
+      </PanelWindow>
       <AgentPuck scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
       <AskPanel kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} />

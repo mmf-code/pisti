@@ -110,3 +110,49 @@ export function fixesOf(kit: Kit): PageFixes | undefined {
   if (!f.items.every((i) => i && Array.isArray(i.evidence) && i.insight != null)) return undefined;
   return f as PageFixes;
 }
+
+export type Lane = {
+  key: string;
+  platform: string;
+  isSource: boolean;
+  rows: Row[];
+  min: number;
+};
+
+export function marketLanes(market: MarketView, keyOf: (platform: string) => string): Lane[] {
+  const kept = market.rows.filter((r) => r.price != null && !r.outlier);
+  const byShop = new Map<string, Lane>();
+  for (const r of kept) {
+    if (r.isSource) continue;
+    const key = keyOf(r.platform);
+    const lane = byShop.get(key);
+    if (lane) lane.rows.push(r);
+    else byShop.set(key, { key, platform: r.platform, isSource: false, rows: [r], min: r.price! });
+  }
+  const lanes = [...byShop.values()].sort((a, b) => a.min - b.min);
+  const own = kept.find((r) => r.isSource);
+  if (own) lanes.push({ key: "you", platform: own.platform, isSource: true, rows: [own], min: own.price! });
+  return lanes;
+}
+
+export type PriceScale = {
+  at: (price: number) => number;
+  broken: "high" | "low" | null;
+  lo: number;
+  hi: number;
+};
+
+const AXIS_PAD = 0.03;
+
+export function priceScale(others: number[], own: number | null): PriceScale {
+  const lerp = (p: number, a: number, b: number, ua: number, ub: number) => (b === a ? (ua + ub) / 2 : ua + ((p - a) / (b - a)) * (ub - ua));
+  if (!others.length) return { at: () => 0.5, broken: null, lo: own ?? 0, hi: own ?? 0 };
+  const lo = Math.min(...others);
+  const hi = Math.max(...others);
+  const far = Math.max((hi - lo) * 0.75, hi * 0.04);
+  if (own != null && own > hi + far) return { at: (p) => (p > hi ? 1 - AXIS_PAD : lerp(p, lo, hi, AXIS_PAD, 0.78)), broken: "high", lo, hi };
+  if (own != null && own < lo - far) return { at: (p) => (p < lo ? AXIS_PAD : lerp(p, lo, hi, 0.22, 1 - AXIS_PAD)), broken: "low", lo, hi };
+  const a = Math.min(lo, own ?? lo);
+  const b = Math.max(hi, own ?? hi);
+  return { at: (p) => lerp(p, a, b, AXIS_PAD, 1 - AXIS_PAD), broken: null, lo, hi };
+}

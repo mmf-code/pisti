@@ -30,6 +30,7 @@ export function VoicePanel({
   selected,
   onSelect,
   highlight,
+  actions,
 }: {
   kit: Kit;
   step: Step;
@@ -37,6 +38,7 @@ export function VoicePanel({
   selected: string | null;
   onSelect: (siteKey: string | null) => void;
   highlight: InsightRef | null;
+  actions?: React.ReactNode;
 }) {
   const v = kit.voice;
   const waiting = phase === "waiting";
@@ -70,7 +72,8 @@ export function VoicePanel({
           <>
             <b className="text-[0.9rem] text-ink">Müşteri sesi</b>
             <span className="num">{v ? (v.reviewCount ? (v.partial ? `İlk ${fmtInt(v.reviewCount)} yorum okundu, kalanı okunuyor` : `${fmtInt(v.reviewCount)} yorum okundu`) : "Yorum bulunamadı") : ""}</span>
-            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar listesinde bir satıra tıklayın</span>}
+            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar grafiğinde logosuna tıklayın</span>}
+            {actions}
           </>
         )}
       </div>
