@@ -6,7 +6,9 @@ import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import { siteMeta } from "@/lib/site-logos";
 import { couponPlan, marketLanes, priceScale, raisePlan, scanView, verdictOf, type CouponPlan, type MarketView, type Phase, type RaisePlan, type Row } from "@/lib/view";
-import { SiteLogo } from "./icons";
+import { Icon, SiteLogo } from "./icons";
+
+const tlWhole = (n: number) => fmtTL(Math.round(n));
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const COMPACT_LANES = 6;
@@ -37,17 +39,20 @@ export function MarketPanel({
   const others = market?.rows.filter((r) => !r.isSource) ?? [];
   const platforms = new Set(others.map((r) => siteMeta(r.platform).key)).size;
   const meta =
-    [scan.searched.length ? `${scan.searched.length} sitede arandı` : "", market ? `${platforms} pazaryerinde ${others.length} teklif` : ""]
-      .filter(Boolean)
-      .join(", ") || (phase === "waiting" ? "Arama planı hazırlanıyor" : "");
+    [scan.searched.length ? `${scan.searched.length} site tarandı` : "", market ? `${others.length} teklif` : ""].filter(Boolean).join(", ") ||
+    (phase === "waiting" ? "Arama planı hazırlanıyor" : "");
+  const metaFull = market ? `${scan.searched.length} sitede arandı, ${platforms} pazaryerinde ${others.length} teklif bulundu` : undefined;
   return (
     <section aria-label="Pazar" className="flex-none rounded-[14px] border border-rule bg-sheet px-5 pt-4 pb-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <Verdict market={market} step={step} phase={phase} />
         <span className="flex items-center gap-3">
-          <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">{meta}</span>
+          <span className="num text-[0.78rem] whitespace-nowrap text-ink-2" title={metaFull}>
+            {meta}
+          </span>
           {market && onExpand && (
-            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 px-3 text-[0.8rem]">
+            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 gap-1.5 px-3 text-[0.8rem] whitespace-nowrap">
+              <Icon name="expand" className="h-[15px] w-[15px]" />
               Bütün teklifler
             </button>
           )}
@@ -259,7 +264,7 @@ export function MarketChart({
                 <span className="min-w-0 max-sm:hidden">
                   <b className={`block truncate font-semibold ${roomy ? "text-[0.95rem]" : "text-[0.86rem]"}`}>{l.isSource ? "Sizin sayfanız" : m.name}</b>
                   <span className="num block truncate text-[0.72rem] text-ink-2">
-                    {l.isSource ? m.name : l.rows.length > 1 ? `${l.rows.length} satıcı, ${fmtTL(l.min)}'den` : (l.rows[0].seller ?? "tek teklif")}
+                    {l.isSource ? m.name : l.rows.length > 1 ? `${l.rows.length} satıcı, ${tlWhole(l.min)}'den` : (l.rows[0].seller ?? "tek teklif")}
                   </span>
                 </span>
               </>
@@ -274,7 +279,7 @@ export function MarketChart({
                     aria-pressed={sel}
                     onClick={() => onSelect(sel ? null : l.key)}
                     title={`${m.name}: yorumlarını göster`}
-                    aria-label={`${m.name}, ${l.rows.length} satıcı, en ucuz ${fmtTL(l.min)}. Yorumlarını göster`}
+                    aria-label={`${m.name}, ${l.rows.length} satıcı, en ucuz ${tlWhole(l.min)}. Yorumlarını göster`}
                     className={`flex w-full min-w-0 items-center gap-2.5 rounded-[9px] px-1 py-1 text-left transition-[background-color,opacity] duration-150 ${
                       sel ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : "hover:bg-paper"
                     } ${selected && !sel ? "opacity-50" : ""}`}
@@ -287,7 +292,7 @@ export function MarketChart({
           })}
         </ul>
 
-        <div ref={box} className="relative" style={{ height }} role="group" aria-label={`Fiyat grafiği: diğer teklifler ${fmtTL(scale.lo)} ile ${fmtTL(scale.hi)} arası, ortanca ${fmtTL(market.median)}`}>
+        <div ref={box} className="relative" style={{ height }} role="group" aria-label={`Fiyat grafiği: diğer teklifler ${tlWhole(scale.lo)} ile ${tlWhole(scale.hi)} arası, ortanca ${tlWhole(market.median)}`}>
           {lanes.map((l, i) => (
             <span
               key={l.key}
@@ -389,21 +394,21 @@ export function MarketChart({
             <>
               {showMedian && (
                 <span className="absolute top-[5px] -translate-x-1/2 font-semibold whitespace-nowrap" style={{ left: Math.min(Math.max(medianX, 62), w - 62) }}>
-                  Ortanca {fmtTL(market.median)}
+                  Ortanca {tlWhole(market.median)}
                 </span>
               )}
               {(!showMedian || medianX - x(scale.lo) > 118) && (
                 <span className="absolute top-[5px] whitespace-nowrap text-ink-2" style={{ left: Math.max(0, x(scale.lo) - 6) }}>
-                  {fmtTL(scale.lo)}
+                  {tlWhole(scale.lo)}
                 </span>
               )}
               {scale.hi > scale.lo && (!showMedian || x(scale.hi) - medianX > 118) && (
                 <span className="absolute top-[5px] -translate-x-full whitespace-nowrap text-ink-2" style={{ left: x(scale.hi) + 6 }}>
-                  {fmtTL(scale.hi)}
+                  {tlWhole(scale.hi)}
                 </span>
               )}
               {ownX != null && scale.broken && (
-                <span className={`absolute top-[5px] font-semibold whitespace-nowrap ${scale.broken === "high" ? "right-0" : "left-0"}`}>{fmtTL(own!.min)}</span>
+                <span className={`absolute top-[5px] font-semibold whitespace-nowrap ${scale.broken === "high" ? "right-0" : "left-0"}`}>{tlWhole(own!.min)}</span>
               )}
             </>
           )}
@@ -412,8 +417,13 @@ export function MarketChart({
 
       {maxLanes != null && shops.length > shown.length && (
         <p className="mt-1 text-[0.78rem] text-ink-2">
-          En ucuz {shown.length} pazaryeri gösteriliyor.{" "}
-          <button type="button" onClick={onMore} className="font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+          <button
+            type="button"
+            onClick={onMore}
+            title={`Grafikte en ucuz ${shown.length} pazaryeri var`}
+            className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink"
+          >
+            <Icon name="plus" className="h-3.5 w-3.5" />
             {shops.length - shown.length} pazaryeri daha
           </button>
         </p>
@@ -491,13 +501,13 @@ function OfferLine({ r, market, lo, alsoOn }: { r: Row; market: MarketView; lo: 
       <SiteLogo logo={m.logo} mono={m.mono} />
       <span className="min-w-0">
         <b className="font-semibold">{r.isSource ? "Sizin sayfanız" : m.name}</b>
-        <span className="ml-1.5 text-ink-2">{r.isSource ? m.name : (r.seller ?? "satıcı adı okunamadı")}</span>
+        {(r.isSource || r.seller) && <span className="ml-1.5 text-ink-2">{r.isSource ? m.name : r.seller}</span>}
       </span>
       <b className={`num font-display text-[1rem] ${r.isSource ? "rounded-[4px] bg-marker px-1" : ""}`}>{fmtTL(r.price!)}</b>
       {cheapest && <span className="font-semibold text-praise">En ucuz</span>}
       {gap != null && gap !== 0 && <span className={`num ${gap > 0 ? "text-complaint" : "text-praise"}`}>{gap > 0 ? `sizden ${fmtTL(gap)} ucuz` : `sizden ${fmtTL(-gap)} pahalı`}</span>}
       {r.inStock === false && <span className="font-semibold text-ink-3">Tükendi</span>}
-      {alsoOn.length > 0 && <span className="text-ink-2">Aynı satıcı şurada da var: {alsoOn.join(", ")}.</span>}
+      {alsoOn.length > 0 && <span className="text-ink-2">Ayrıca: {alsoOn.join(", ")}</span>}
       <a href={r.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[0.8rem] font-semibold whitespace-nowrap underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
         {r.isSource ? "Sayfanızı aç" : "Teklifi aç"} {linkArrow}
       </a>

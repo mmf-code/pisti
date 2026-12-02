@@ -58,7 +58,35 @@ const PATHS: Record<string, React.ReactNode> = {
   ruler: <path d="M4 15.5 15.5 4l4.5 4.5L8.5 20zM8 11.5l1.5 1.5M10.5 9l1.5 1.5M13 6.5l1.5 1.5" />,
   clean: <path d="M5 20h14M7 20l1.5-9h7L17 20M9.5 11V5.5a2.5 2.5 0 0 1 5 0V11" />,
   dot: <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />,
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  download: <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" />,
+  chat: <path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5H4.5z" />,
+  expand: <path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6" />,
+  return: <path d="M9 8.5 5 12.5l4 4M5.5 12.5H15a4 4 0 0 0 0-8h-1.5" />,
+  alert: (
+    <>
+      <path d="M12 4 21 19.5H3z" />
+      <path d="M12 10v4.2M12 17h.01" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  list: <path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" />,
+  edit: <path d="M4.5 19.5h4l10-10-4-4-10 10zM13 7l4 4" />,
+  plus: <path d="M12 5v14M5 12h14" />,
 };
+
+export const REASON_ICON: Record<string, string> = { iade: "return", ariza: "alert", beklenti: "eye", olcu: "ruler", kargo: "truck", fiyat: "tag" };
 
 export function iconFor(topic: string): string {
   const t = topic.toLocaleLowerCase("tr-TR");

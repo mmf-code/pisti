@@ -12,6 +12,7 @@ import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
 import { LiveStage } from "./parts/live-stage";
 import { MarketChart, MarketPanel, OfferRows, type PriceMove } from "./parts/market-panel";
+import { Icon } from "./parts/icons";
 import { MediaPanel } from "./parts/media-panel";
 import { PanelWindow } from "./parts/panel-window";
 import { SignalsStrip } from "./parts/signals-strip";
@@ -103,14 +104,14 @@ export function Workbench({ initial }: { initial: Kit }) {
       )}
       {kit.product?.fromLink && (
         <p role="note" className="mx-3 mt-3 flex-none rounded-[12px] border border-rule bg-sheet px-4 py-2.5 text-[0.88rem] text-ink-2 sm:mx-4">
-          Bu mağazanın sayfası yalnızca tarayıcıda yükleniyor, fiyatı okunamadı. Ürün linkten tanındı; bilgi, fotoğraf ve yorumlar eşleşen sitelerden alındı.
+          Bu sayfanın fiyatı okunamadı. Bilgi, fotoğraf ve yorumlar eşleşen sitelerden alındı.
         </p>
       )}
       {focusView ? (
         <LiveStage kit={kit} scene={scene} market={market} marketStep={marketStep} marketPhase={stepPhase(marketStep, live)} onOpen={() => setOpened(true)} />
       ) : (
-      <main className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
-        <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
+      <main className="grid flex-1 grid-cols-1 gap-4 p-3 max-[1099px]:pb-28 sm:p-4 sm:max-[1099px]:pb-28 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
+        <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-12">
           <MediaPanel
             kit={kit}
             scene={scene}
@@ -129,7 +130,7 @@ export function Workbench({ initial }: { initial: Kit }) {
             onHover={setHighlight}
           />
         </div>
-        <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
+        <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-16">
           <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} />
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
           <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
@@ -142,7 +143,8 @@ export function Workbench({ initial }: { initial: Kit }) {
               highlight={highlight}
               actions={
                 kit.voice && (
-                  <button type="button" onClick={() => setWin("voice")} className="btn btn-line h-[30px] min-h-0 px-3 text-[0.8rem] text-ink">
+                  <button type="button" onClick={() => setWin("voice")} className="btn btn-line h-[30px] min-h-0 gap-1.5 px-3 text-[0.8rem] text-ink">
+                    <Icon name="expand" className="h-[15px] w-[15px]" />
                     Tam ekran
                   </button>
                 )
@@ -157,8 +159,23 @@ export function Workbench({ initial }: { initial: Kit }) {
           <div className="mx-auto max-w-[1180px] space-y-5">
             <section aria-label="Fiyat grafiği" className="rounded-[14px] border border-rule bg-sheet px-4 pt-2 pb-4 sm:px-6">
               <MarketChart market={market} selected={selected} onSelect={setSelected} roomy />
-              <p className="mt-3 text-[0.78rem] text-ink-2">
-                Her kart bir satıcının teklifi. Dolu kart stokta, boş kart tükenmiş, gri kartın stok bilgisi okunamadı. Aynı fiyattaki satıcılar yelpaze gibi açılır.
+              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] text-ink-2">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-2 rounded-[2px] border border-ink bg-marker" aria-hidden /> Sizin sayfanız
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-2 rounded-[2px] bg-praise" aria-hidden /> En ucuz
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-2 rounded-[2px] bg-ink" aria-hidden /> Stokta
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-2 rounded-[2px] border border-ink-3 bg-sheet" aria-hidden /> Tükendi
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-3 w-2 rounded-[2px] bg-ink-3" aria-hidden /> Stok bilinmiyor
+                </span>
+                <span>Aynı fiyattakiler yelpaze gibi açılır.</span>
               </p>
             </section>
             <section aria-label="Teklif listesi" className="rounded-[14px] border border-rule bg-sheet px-4 py-3 sm:px-6">
