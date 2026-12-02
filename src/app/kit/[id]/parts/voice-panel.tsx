@@ -63,8 +63,9 @@ export function VoicePanel({
                   Siteye git {arrow}
                 </a>
               )}
-              <button type="button" onClick={() => onSelect(null)} className="btn h-[30px] min-h-0 border border-rule-strong bg-sheet px-3 text-[0.8rem] hover:border-ink-2">
-                Bütün sitelere dön
+              <button type="button" onClick={() => onSelect(null)} className="btn h-[30px] min-h-0 gap-1.5 border border-rule-strong bg-sheet px-3 text-[0.8rem] hover:border-ink-2">
+                <Icon name="return" className="h-[15px] w-[15px]" />
+                Bütün siteler
               </button>
             </span>
           </>
@@ -72,7 +73,7 @@ export function VoicePanel({
           <>
             <b className="text-[0.9rem] text-ink">Müşteri sesi</b>
             <span className="num">{v ? (v.reviewCount ? (v.partial ? `İlk ${fmtInt(v.reviewCount)} yorum okundu, kalanı okunuyor` : `${fmtInt(v.reviewCount)} yorum okundu`) : "Yorum bulunamadı") : ""}</span>
-            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar grafiğinde logosuna tıklayın</span>}
+            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Siteye göre görmek için grafikte logoya tıklayın</span>}
             {actions}
           </>
         )}

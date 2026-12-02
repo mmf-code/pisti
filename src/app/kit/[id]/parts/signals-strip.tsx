@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Kit, ReasonId, Step } from "@/lib/kit";
 import { siteMeta } from "@/lib/site-logos";
 import type { Phase } from "@/lib/view";
+import { Icon, REASON_ICON } from "./icons";
 
 const arrow = (
   <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
@@ -25,11 +26,14 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
   const cur = s.reasons.find((r) => r.id === pick) ?? s.reasons[0];
   return (
     <section aria-labelledby="signals-title" className="flex-none rounded-[14px] border border-rule bg-sheet">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-rule px-4 py-2 sm:px-5">
-        <h2 id="signals-title" className="text-[0.9rem] font-bold">
-          Neden iade, neden şikâyet
+      <div className="flex items-center gap-x-3 border-b border-rule px-4 py-2 sm:px-5">
+        <h2 id="signals-title" className="flex items-center gap-1.5 text-[0.9rem] font-bold">
+          <Icon name="return" className="h-[17px] w-[17px] text-complaint" />
+          İade ve şikâyet nedenleri
         </h2>
-        <span className="text-[0.78rem] text-ink-3">Satış verisi değil. {s.reviewCount} yorumdan kaçının bu nedeni andığını gösterir.</span>
+        <span className="num ml-auto text-[0.78rem] text-ink-3" title="Satış verisi değil. Sayılar, okunan yorumlardan kaçının bu nedeni andığını gösterir.">
+          {s.reviewCount} yorumda sayıldı
+        </span>
       </div>
       <div className="px-4 py-2.5 sm:px-5">
         <div role="group" aria-label="Nedenler" className="flex flex-wrap gap-1.5">
@@ -43,6 +47,7 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
                 r.id === cur.id ? "bg-ink text-sheet" : "border border-rule bg-sheet text-ink hover:border-ink-2"
               } ${r.count === 0 && r.id !== cur.id ? "text-ink-3" : ""}`}
             >
+              <Icon name={REASON_ICON[r.id] ?? "dot"} className="h-[15px] w-[15px]" />
               {r.label}
               <span className="num font-medium opacity-80">{r.count}</span>
             </button>

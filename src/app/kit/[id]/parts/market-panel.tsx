@@ -6,7 +6,7 @@ import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import { siteMeta } from "@/lib/site-logos";
 import { marketLanes, priceScale, scanView, verdictOf, type MarketView, type Phase, type Row } from "@/lib/view";
-import { SiteLogo } from "./icons";
+import { Icon, SiteLogo } from "./icons";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const COMPACT_LANES = 6;
@@ -32,17 +32,20 @@ export function MarketPanel({
   const others = market?.rows.filter((r) => !r.isSource) ?? [];
   const platforms = new Set(others.map((r) => siteMeta(r.platform).key)).size;
   const meta =
-    [scan.searched.length ? `${scan.searched.length} sitede arandı` : "", market ? `${platforms} pazaryerinde ${others.length} teklif` : ""]
-      .filter(Boolean)
-      .join(", ") || (phase === "waiting" ? "Arama planı hazırlanıyor" : "");
+    [scan.searched.length ? `${scan.searched.length} site tarandı` : "", market ? `${others.length} teklif` : ""].filter(Boolean).join(", ") ||
+    (phase === "waiting" ? "Arama planı hazırlanıyor" : "");
+  const metaFull = market ? `${scan.searched.length} sitede arandı, ${platforms} pazaryerinde ${others.length} teklif bulundu` : undefined;
   return (
     <section aria-label="Pazar" className="flex-none rounded-[14px] border border-rule bg-sheet px-5 pt-4 pb-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <Verdict market={market} step={step} phase={phase} />
         <span className="flex items-center gap-3">
-          <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">{meta}</span>
+          <span className="num text-[0.78rem] whitespace-nowrap text-ink-2" title={metaFull}>
+            {meta}
+          </span>
           {market && onExpand && (
-            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 px-3 text-[0.8rem]">
+            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 gap-1.5 px-3 text-[0.8rem]">
+              <Icon name="expand" className="h-[15px] w-[15px]" />
               Bütün teklifler
             </button>
           )}
@@ -364,8 +367,13 @@ export function MarketChart({
 
       {maxLanes != null && shops.length > shown.length && (
         <p className="mt-1 text-[0.78rem] text-ink-2">
-          En ucuz {shown.length} pazaryeri gösteriliyor.{" "}
-          <button type="button" onClick={onMore} className="font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+          <button
+            type="button"
+            onClick={onMore}
+            title={`Grafikte en ucuz ${shown.length} pazaryeri var`}
+            className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink"
+          >
+            <Icon name="plus" className="h-3.5 w-3.5" />
             {shops.length - shown.length} pazaryeri daha
           </button>
         </p>
@@ -386,13 +394,13 @@ function OfferLine({ r, market, lo, alsoOn }: { r: Row; market: MarketView; lo: 
       <SiteLogo logo={m.logo} mono={m.mono} />
       <span className="min-w-0">
         <b className="font-semibold">{r.isSource ? "Sizin sayfanız" : m.name}</b>
-        <span className="ml-1.5 text-ink-2">{r.isSource ? m.name : (r.seller ?? "satıcı adı okunamadı")}</span>
+        {(r.isSource || r.seller) && <span className="ml-1.5 text-ink-2">{r.isSource ? m.name : r.seller}</span>}
       </span>
       <b className={`num font-display text-[1rem] ${r.isSource ? "rounded-[4px] bg-marker px-1" : ""}`}>{fmtTL(r.price!)}</b>
       {cheapest && <span className="font-semibold text-praise">En ucuz</span>}
       {gap != null && gap !== 0 && <span className={`num ${gap > 0 ? "text-complaint" : "text-praise"}`}>{gap > 0 ? `sizden ${fmtTL(gap)} ucuz` : `sizden ${fmtTL(-gap)} pahalı`}</span>}
       {r.inStock === false && <span className="font-semibold text-ink-3">Tükendi</span>}
-      {alsoOn.length > 0 && <span className="text-ink-2">Aynı satıcı şurada da var: {alsoOn.join(", ")}.</span>}
+      {alsoOn.length > 0 && <span className="text-ink-2">Ayrıca: {alsoOn.join(", ")}</span>}
       <a href={r.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[0.8rem] font-semibold whitespace-nowrap underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
         {r.isSource ? "Sayfanızı aç" : "Teklifi aç"} {linkArrow}
       </a>

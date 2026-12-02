@@ -5,6 +5,7 @@ import { Wordmark } from "@/app/wordmark";
 import type { Kit, Step } from "@/lib/kit";
 import { ASK_PANEL_ID, ASK_TOGGLE_ID } from "./ask-panel";
 import { secs } from "./format";
+import { Icon } from "./icons";
 
 const SAY: Record<Step["status"], string> = { done: "tamam", running: "sürüyor", failed: "başarısız", skipped: "atlandı", pending: "sırada" };
 const SEG: Record<Step["status"], string> = {
@@ -62,8 +63,9 @@ export function TopBar({ kit, live, elapsed, askOpen, onAsk }: { kit: Kit; live:
             aria-expanded={askOpen}
             aria-controls={ASK_PANEL_ID}
             onClick={() => onAsk(!askOpen)}
-            className="btn h-9 min-h-0 bg-marker px-3.5 text-[0.88rem] text-ink hover:bg-[#f8e46a] focus-visible:outline-sheet"
+            className="btn h-9 min-h-0 gap-1.5 bg-marker px-3.5 text-[0.88rem] text-ink hover:bg-[#f8e46a] focus-visible:outline-sheet"
           >
+            <Icon name="chat" className="h-4 w-4" />
             Kite sor
           </button>
           <a
@@ -72,9 +74,10 @@ export function TopBar({ kit, live, elapsed, askOpen, onAsk }: { kit: Kit; live:
             onClick={(e) => {
               if (!pdfReady) e.preventDefault();
             }}
-            className="btn h-9 min-h-0 border border-[#45514b] px-3.5 text-[0.88rem] text-sheet hover:border-[#8f9b93]"
+            className="btn h-9 min-h-0 gap-1.5 border border-[#45514b] px-3.5 text-[0.88rem] text-sheet hover:border-[#8f9b93]"
           >
-            PDF indir
+            <Icon name="download" className="h-4 w-4" />
+            PDF
           </a>
         </div>
       </div>
