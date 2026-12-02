@@ -273,9 +273,9 @@ export function MarketChart({
             <motion.span
               className="absolute top-0 -translate-x-1/2 rounded-[5px] border border-dashed border-ink bg-marker px-1.5 text-[0.7rem] font-bold whitespace-nowrap text-ink"
               style={{ left: Math.min(Math.max(x(plan.price), 34), w - 34) }}
-              initial={{ opacity: 0, x: ownX - x(plan.price) }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ x: { duration: slide, ease: EASE, delay: 0.15 }, opacity: { duration: 0.2 } }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: landed ? 1 : 0 }}
+              transition={{ duration: 0.2 }}
             >
               %{plan.pct} {coupon ? "kupon" : "zam"}
             </motion.span>
@@ -489,7 +489,7 @@ function PlanCard({ kind, pct, shown, onToggle }: { kind: "coupon" | "raise"; pc
       onClick={onToggle}
       aria-pressed={shown}
       aria-label={kind === "coupon" ? `Pişti'nin önerisi: yüzde ${pct} kupon` : `Pişti'nin önerisi: yüzde ${pct} zam`}
-      className="group relative h-[30px] w-[22px] shrink-0 [perspective:300px]"
+      className="group relative h-[30px] w-[24px] shrink-0 [perspective:300px]"
     >
       <motion.span
         aria-hidden
@@ -504,7 +504,7 @@ function PlanCard({ kind, pct, shown, onToggle }: { kind: "coupon" | "raise"; pc
           }`}
         />
         <span
-          className={`num absolute inset-0 grid place-items-center rounded-[3px] border-[1.5px] bg-sheet text-[0.56rem] leading-none font-bold [backface-visibility:hidden] [transform:rotateY(180deg)] ${
+          className={`num absolute inset-0 grid place-items-center rounded-[3px] border-[1.5px] bg-sheet text-[0.5rem] leading-none font-bold tracking-[-0.02em] [backface-visibility:hidden] [transform:rotateY(180deg)] ${
             tone === "praise" ? "border-praise text-praise" : "border-complaint text-complaint"
           }`}
         >
