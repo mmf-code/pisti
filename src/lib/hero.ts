@@ -1,17 +1,20 @@
 import { EXAMPLE_KITS, heroPair } from "./examples";
 import { siteMeta } from "./site-logos";
 
-export type HandCard = { shop: string; seller: string | null; price: number; logo: string | null; mono: string };
+export type Market = { name: string; logo: string };
 
-export function heroHand(max = 5): { hand: HandCard[]; offers: number } {
+const POOL = [
+  "trendyol.com", "hepsiburada.com", "amazon.com.tr", "n11.com", "pazarama.com", "idefix.com", "teknosa.com", "mediamarkt.com.tr",
+  "pttavm.com", "a101.com.tr", "vatanbilgisayar.com", "ciceksepeti.com", "migros.com.tr", "koctas.com.tr", "decathlon.com.tr",
+  "boyner.com.tr", "kitapyurdu.com", "dr.com.tr", "carrefoursa.com", "e-bebek.com",
+];
+
+export function marketPool(): Market[] {
+  return POOL.map((d) => siteMeta(d)).flatMap((m) => (m.logo ? [{ name: m.name, logo: m.logo }] : []));
+}
+
+export function heroOffers(): number {
   const pair = heroPair();
   const kit = pair ? EXAMPLE_KITS.get(pair.id) : undefined;
-  if (!pair || !kit) return { hand: [], offers: 0 };
-  const others = kit.offers.filter((o) => !o.isSource && o.price != null && !o.outlier).sort((a, b) => a.price! - b.price!);
-  const hand = others.slice(1, 1 + max).map((o) => {
-    const [shop, seller] = o.site.split("/");
-    const m = siteMeta(shop);
-    return { shop: m.name, seller: seller?.trim() || o.seller || null, price: o.price!, logo: m.logo, mono: m.mono };
-  });
-  return { hand, offers: others.length };
+  return kit ? kit.offers.filter((o) => !o.isSource && o.price != null && !o.outlier).length : 0;
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { BRAND } from "@/lib/brand";
+import { marketPool } from "@/lib/hero";
+import { CurtainProvider } from "./curtain";
 import { MotionProvider } from "./motion-provider";
 import "./globals.css";
 
@@ -31,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="tr" className={`${bricolage.variable} ${plex.variable} ${plexMono.variable} antialiased`}>
       <body className="min-h-dvh">
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <CurtainProvider markets={marketPool()}>{children}</CurtainProvider>
+        </MotionProvider>
       </body>
     </html>
   );

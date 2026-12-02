@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useCurtain } from "./curtain";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { DEFAULT_DEPTH, DEPTH_ORDER, DEPTHS, parseDepth, reviewsPerShop, type Depth } from "@/lib/depth";
 import { SAMPLE_LINKS } from "@/lib/samples";
@@ -96,6 +97,7 @@ export function LinkBar({
   beforeStart?: (url: string) => Promise<boolean>;
 }) {
   const router = useRouter();
+  const curtain = useCurtain();
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,6 +144,7 @@ export function LinkBar({
         setBusy(false);
         return;
       }
+      await curtain.cover();
       router.push(`/kit/${data.id}`);
     } catch {
       setError("Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.");
