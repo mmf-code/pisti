@@ -55,7 +55,6 @@ const THINKING: Partial<Record<StepId, string>> = {
   signals: "İade ve şikâyet nedenlerini sayıyor",
   copy: "Sayfa metnini yazıyor",
   fixes: "Sayfanız için değişiklikleri çıkarıyor",
-  signals: "İade ve şikâyet sinyallerini çıkarıyor",
   image: "Sahneyi yorumlardan seçiyor",
   video: "Videoyu hazırlıyor",
 };
