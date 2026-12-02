@@ -127,6 +127,7 @@ export type Kit = {
   updatedAt: number;
   inputUrl: string;
   depth?: Depth;
+  ownerHash?: string;
   status: "running" | "done" | "failed";
   steps: Step[];
   product?: {

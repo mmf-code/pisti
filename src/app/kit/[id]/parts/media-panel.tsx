@@ -46,6 +46,20 @@ export function MediaPanel({
   const [pickedEdit, setPickedEdit] = useState<string | null>(null);
   const shownEdit = edits.find((e) => e.id === pickedEdit) ?? edits[edits.length - 1];
   const editing = edits.some((e) => e.status === "running");
+  const [canEdit, setCanEdit] = useState(false);
+  useEffect(() => {
+    if (live) return;
+    let gone = false;
+    fetch(`/api/kits/${kit.id}/edits`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (!gone && body) setCanEdit(body.canEdit === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [live, kit.id]);
   useEffect(() => {
     if (!editing) return;
     const t = setInterval(async () => {
@@ -192,7 +206,7 @@ export function MediaPanel({
         })}
       </div>
     </div>
-      {originals.length > 0 && startKey && (
+      {canEdit && originals.length > 0 && startKey && (
         <button
           type="button"
           onClick={() => setStudio(true)}
