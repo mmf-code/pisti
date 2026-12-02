@@ -1,0 +1,120 @@
+export type StepId = "source" | "discover" | "sources" | "analysis" | "copy" | "image" | "video";
+
+export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
+
+export type Step = {
+  id: StepId;
+  label: string;
+  sponsor: "Wiro" | "Scrape.do" | "fal" | "Wiro + Scrape.do";
+  status: StepStatus;
+  startedAt?: number;
+  endedAt?: number;
+  note?: string;
+};
+
+export type Offer = {
+  site: string;
+  url: string;
+  seller: string | null;
+  price: number | null;
+  inStock: boolean | null;
+  isSource: boolean;
+};
+
+export type Evidence = { quote: string; sourceUrl: string; site: string };
+
+export type Insight = { title: string; detail: string; mentions: number; evidence: Evidence[] };
+
+export type MediaJob = {
+  status: "pending" | "running" | "done" | "failed";
+  model?: string;
+  requestId?: string;
+  statusUrl?: string;
+  responseUrl?: string;
+  url?: string;
+  posterUrl?: string;
+  error?: string;
+  startedAt?: number;
+  endedAt?: number;
+};
+
+export type SourceTrail = {
+  url: string;
+  site: string;
+  role: "input" | "search" | "product" | "aggregator";
+  ok: boolean;
+  ms: number;
+  note?: string;
+};
+
+export type Kit = {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  inputUrl: string;
+  status: "running" | "done" | "failed";
+  steps: Step[];
+  product?: {
+    name: string;
+    brand: string;
+    modelCode: string;
+    category: string;
+    imageUrl: string | null;
+    sourceSite: string;
+    sourceUrl: string;
+    rating: number | null;
+    ratingCount: number | null;
+    facts: string[];
+  };
+  offers: Offer[];
+  market?: {
+    min: number;
+    max: number;
+    median: number;
+    sourcePrice: number | null;
+    positionPct: number | null;
+    siteCount: number;
+    summary: string;
+  };
+  voice?: {
+    praised: Insight[];
+    complaints: Insight[];
+    questions: Insight[];
+    reviewCount: number;
+  };
+  copy?: {
+    title: string;
+    shortDescription: string;
+    bullets: string[];
+    faq: { question: string; answer: string };
+  };
+  media: { image: MediaJob; video: MediaJob };
+  sources: SourceTrail[];
+  errors: string[];
+};
+
+export const STEP_DEFS: Omit<Step, "status">[] = [
+  { id: "source", label: "Linki aç, ürünü tanı", sponsor: "Wiro + Scrape.do" },
+  { id: "discover", label: "Başka siteleri bul", sponsor: "Wiro + Scrape.do" },
+  { id: "sources", label: "Kaynakları tara", sponsor: "Wiro + Scrape.do" },
+  { id: "analysis", label: "Müşteri sesini analiz et", sponsor: "Wiro" },
+  { id: "copy", label: "Ürün sayfası metnini yaz", sponsor: "Wiro" },
+  { id: "image", label: "Kullanım sahnesi görseli", sponsor: "fal" },
+  { id: "video", label: "5 saniyelik video", sponsor: "fal" },
+];
+
+export function newKit(id: string, inputUrl: string): Kit {
+  const now = Date.now();
+  return {
+    id,
+    createdAt: now,
+    updatedAt: now,
+    inputUrl,
+    status: "running",
+    steps: STEP_DEFS.map((s) => ({ ...s, status: "pending" })),
+    offers: [],
+    media: { image: { status: "pending" }, video: { status: "pending" } },
+    sources: [],
+    errors: [],
+  };
+}
