@@ -1,11 +1,13 @@
 import "server-only";
 import path from "node:path";
 import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { caseAnswers } from "./answers";
 import { BRAND } from "./brand";
 import type { Insight, Kit, Offer, SourceTrail } from "./kit";
 import { fmtTL } from "./market";
 import { fetchPublicBytes } from "./safe-fetch";
 import { usageLine, usageTotals } from "./usage";
+import { couponPlan, fixesOf, marketView, raisePlan } from "./view";
 
 const FONT_DIR = path.join(process.cwd(), "src/assets/fonts");
 let fontsReady = false;
@@ -122,6 +124,12 @@ function Ruler({ offers, market }: { offers: Offer[]; market: NonNullable<Kit["m
   );
 }
 
+const DO_TEXT: Record<string, Record<string, string>> = {
+  add: { title: "Başlığa ekleyin", description: "Açıklamaya ekleyin", bullet: "Madde ekleyin", faq: "SSS'ye ekleyin" },
+  rewrite: { title: "Başlığı değiştirin", description: "Açıklamayı değiştirin", bullet: "Maddeyi değiştirin", faq: "SSS'yi değiştirin" },
+  answer: { title: "Başlıkta cevaplayın", description: "Açıklamada cevaplayın", bullet: "Maddede cevaplayın", faq: "SSS'de cevaplayın" },
+};
+
 function VoiceBlock({ title, color, items }: { title: string; color: string; items: Insight[] }) {
   return (
     <View style={{ marginTop: 10 }} wrap={false}>
@@ -168,6 +176,13 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
   const v = kit.voice;
   const c = kit.copy;
   const offers = [...kit.offers].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+  const answers = caseAnswers(kit, false);
+  const view = marketView(kit);
+  const coupon = view ? couponPlan(view) : null;
+  const raise = view ? raisePlan(view) : null;
+  const fixes = fixesOf(kit);
+  const signals = kit.signals;
+  const reasons = signals ? signals.reasons.filter((r) => r.count > 0) : [];
   const date = new Date(kit.createdAt).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" });
 
   return (
@@ -199,11 +214,43 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
           </View>
         </View>
 
+        <View style={{ marginTop: 14, borderWidth: 0.5, borderColor: C.rule, borderRadius: 6, backgroundColor: C.paper, paddingHorizontal: 10, paddingVertical: 8 }} wrap={false}>
+          {answers.map((a, i) => (
+            <View key={a.n} style={[s.row, { paddingVertical: 4, borderTopWidth: i ? 0.5 : 0, borderTopColor: C.rule }]}>
+              <Text style={{ width: 18, fontFamily: "Bricolage", fontWeight: 700, fontSize: 14, lineHeight: 1.1 }}>{a.n}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 8, color: C.ink2 }}>{a.question}</Text>
+                {a.state === "ready" ? (
+                  a.rows.map((r) => (
+                    <View key={r.label} style={[s.row, { marginTop: 1.5 }]}>
+                      <Text style={{ width: 58, fontWeight: 600, color: C.ink2 }}>{r.label}</Text>
+                      <Text style={{ flex: 1 }}>{r.text}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={[s.muted, { marginTop: 1.5 }]}>{a.note ?? "Bu soru için veri çıkmadı."}</Text>
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+
         <View style={s.section}>
           <Text style={s.h2}>Pazar kartı</Text>
           {m ? (
             <>
               <Text style={{ fontSize: 10.5 }}>{m.summary}</Text>
+              {(coupon || raise) && (
+                <View style={{ marginTop: 6, borderWidth: 0.5, borderColor: C.ink, borderStyle: "dashed", borderRadius: 4, paddingHorizontal: 8, paddingVertical: 5 }}>
+                  <Text>
+                    <Text style={{ fontWeight: 600 }}>Pişti&apos;nin önerisi: </Text>
+                    {coupon
+                      ? `%${coupon.pct} kupon tanımlarsanız fiyatınız ${fmtTL(coupon.price)} olur, pazarın ortancasına (${fmtTL(coupon.median)}) iner. ${coupon.total} tekliften ${coupon.total - coupon.cheaper} tanesi sizden pahalı kalır.`
+                      : `Fiyatınızı %${raise!.pct} artırırsanız ${fmtTL(raise!.price)} olur. ${raise!.total} tekliften ${raise!.cheaper} tanesi sizden ucuz kalır.`}
+                  </Text>
+                  <Text style={s.small}>Fiyat konumu hesabı. Satış verisi değil.</Text>
+                </View>
+              )}
               <Ruler offers={kit.offers} market={m} />
               <View style={{ marginTop: 6 }}>
                 <View style={s.row}>
@@ -234,7 +281,7 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
           )}
         </View>
 
-        <View style={s.section} break>
+        <View style={s.section} minPresenceAhead={120}>
           <Text style={s.h2}>Müşteri sesi</Text>
           {v ? (
             <>
@@ -247,6 +294,61 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
             <Text style={s.muted}>Müşteri sesi analizi tamamlanamadı.</Text>
           )}
         </View>
+
+        {signals && (
+          <View style={s.section} wrap={false}>
+            <Text style={s.h2}>İade ve şikâyet nedenleri</Text>
+            <Text style={s.muted}>
+              {signals.reviewCount} yorum nedenlere göre sayıldı. Satış verisi değil: sayılar yorumların kaçının bu nedeni andığını gösterir.
+            </Text>
+            {reasons.length === 0 && <Text style={{ marginTop: 6 }}>Yorumlarda iade ya da şikâyet nedeni öne çıkmadı.</Text>}
+            {reasons.map((r) => (
+              <View key={r.id} style={{ marginTop: 7 }}>
+                <Text style={{ fontWeight: 600 }}>{r.phrase}</Text>
+                {r.quotes.slice(0, 3).map((q, j) => (
+                  <View key={j} style={[s.row, { alignItems: "flex-end", flexWrap: "wrap" }]}>
+                    <Text style={s.quote}>“{q.quote}”</Text>
+                    <Link src={q.url} style={[s.link, { fontSize: 7.5, marginLeft: 4, marginBottom: 1.5 }]}>
+                      {q.site}
+                    </Link>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {fixes && fixes.items.length > 0 && (
+          <View style={s.section} minPresenceAhead={120}>
+            <Text style={s.h2}>Sayfanız için {fixes.items.length} değişiklik</Text>
+            <Text style={s.muted}>
+              {fixes.pageRead ? "Sayfanız okundu ve müşteri sesiyle karşılaştırıldı." : "Sayfanız okunamadı; öneriler yalnız müşteri sesinden çıktı."} Her satır kopyalanıp sayfaya yapıştırılabilir.
+            </Text>
+            {fixes.items.map((f, i) => (
+              <View key={f.id} style={[s.row, { marginTop: 8 }]} wrap={false}>
+                <Text style={{ width: 16, fontWeight: 600 }}>{i + 1}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: 600 }}>
+                    {f.topic} <Text style={{ fontWeight: 400, color: C.ink3, fontSize: 8 }}>({f.mentions} metinde geçiyor)</Text>
+                  </Text>
+                  {fixes.pageRead && <Text style={s.muted}>{f.onPage ? `Sayfanızda: “${f.onPage}”` : "Sayfanızda bulunamadı."}</Text>}
+                  <Text style={{ marginTop: 2 }}>
+                    <Text style={{ fontWeight: 600 }}>{DO_TEXT[f.action]?.[f.where] ?? "Ekleyin"}: </Text>
+                    {f.where === "faq" && f.question ? `${f.question} ${f.text}` : f.text}
+                  </Text>
+                  {f.evidence[0] && (
+                    <View style={[s.row, { alignItems: "flex-end", flexWrap: "wrap" }]}>
+                      <Text style={s.quote}>“{f.evidence[0].quote}”</Text>
+                      <Link src={f.evidence[0].sourceUrl} style={[s.link, { fontSize: 7.5, marginLeft: 4, marginBottom: 1.5 }]}>
+                        {f.evidence[0].site}
+                      </Link>
+                    </View>
+                  )}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
 
         <View style={s.section} wrap={false}>
           <Text style={s.h2}>Ürün sayfası metni</Text>
