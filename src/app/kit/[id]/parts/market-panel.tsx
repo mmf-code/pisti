@@ -8,6 +8,8 @@ import { siteMeta } from "@/lib/site-logos";
 import { couponPlan, marketLanes, priceScale, raisePlan, scanView, verdictOf, type CouponPlan, type MarketView, type Phase, type RaisePlan, type Row } from "@/lib/view";
 import { Icon, SiteLogo } from "./icons";
 
+const tlWhole = (n: number) => fmtTL(Math.round(n));
+
 const EASE = [0.23, 1, 0.32, 1] as const;
 const COMPACT_LANES = 6;
 const PLAN = "plan";
@@ -49,7 +51,7 @@ export function MarketPanel({
             {meta}
           </span>
           {market && onExpand && (
-            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 gap-1.5 px-3 text-[0.8rem]">
+            <button type="button" onClick={onExpand} className="btn btn-line h-[30px] min-h-0 gap-1.5 px-3 text-[0.8rem] whitespace-nowrap">
               <Icon name="expand" className="h-[15px] w-[15px]" />
               Bütün teklifler
             </button>
@@ -262,7 +264,7 @@ export function MarketChart({
                 <span className="min-w-0 max-sm:hidden">
                   <b className={`block truncate font-semibold ${roomy ? "text-[0.95rem]" : "text-[0.86rem]"}`}>{l.isSource ? "Sizin sayfanız" : m.name}</b>
                   <span className="num block truncate text-[0.72rem] text-ink-2">
-                    {l.isSource ? m.name : l.rows.length > 1 ? `${l.rows.length} satıcı, ${fmtTL(l.min)}'den` : (l.rows[0].seller ?? "tek teklif")}
+                    {l.isSource ? m.name : l.rows.length > 1 ? `${l.rows.length} satıcı, ${tlWhole(l.min)}'den` : (l.rows[0].seller ?? "tek teklif")}
                   </span>
                 </span>
               </>
@@ -277,7 +279,7 @@ export function MarketChart({
                     aria-pressed={sel}
                     onClick={() => onSelect(sel ? null : l.key)}
                     title={`${m.name}: yorumlarını göster`}
-                    aria-label={`${m.name}, ${l.rows.length} satıcı, en ucuz ${fmtTL(l.min)}. Yorumlarını göster`}
+                    aria-label={`${m.name}, ${l.rows.length} satıcı, en ucuz ${tlWhole(l.min)}. Yorumlarını göster`}
                     className={`flex w-full min-w-0 items-center gap-2.5 rounded-[9px] px-1 py-1 text-left transition-[background-color,opacity] duration-150 ${
                       sel ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : "hover:bg-paper"
                     } ${selected && !sel ? "opacity-50" : ""}`}
@@ -290,7 +292,7 @@ export function MarketChart({
           })}
         </ul>
 
-        <div ref={box} className="relative" style={{ height }} role="group" aria-label={`Fiyat grafiği: diğer teklifler ${fmtTL(scale.lo)} ile ${fmtTL(scale.hi)} arası, ortanca ${fmtTL(market.median)}`}>
+        <div ref={box} className="relative" style={{ height }} role="group" aria-label={`Fiyat grafiği: diğer teklifler ${tlWhole(scale.lo)} ile ${tlWhole(scale.hi)} arası, ortanca ${tlWhole(market.median)}`}>
           {lanes.map((l, i) => (
             <span
               key={l.key}
@@ -392,21 +394,21 @@ export function MarketChart({
             <>
               {showMedian && (
                 <span className="absolute top-[5px] -translate-x-1/2 font-semibold whitespace-nowrap" style={{ left: Math.min(Math.max(medianX, 62), w - 62) }}>
-                  Ortanca {fmtTL(market.median)}
+                  Ortanca {tlWhole(market.median)}
                 </span>
               )}
               {(!showMedian || medianX - x(scale.lo) > 118) && (
                 <span className="absolute top-[5px] whitespace-nowrap text-ink-2" style={{ left: Math.max(0, x(scale.lo) - 6) }}>
-                  {fmtTL(scale.lo)}
+                  {tlWhole(scale.lo)}
                 </span>
               )}
               {scale.hi > scale.lo && (!showMedian || x(scale.hi) - medianX > 118) && (
                 <span className="absolute top-[5px] -translate-x-full whitespace-nowrap text-ink-2" style={{ left: x(scale.hi) + 6 }}>
-                  {fmtTL(scale.hi)}
+                  {tlWhole(scale.hi)}
                 </span>
               )}
               {ownX != null && scale.broken && (
-                <span className={`absolute top-[5px] font-semibold whitespace-nowrap ${scale.broken === "high" ? "right-0" : "left-0"}`}>{fmtTL(own!.min)}</span>
+                <span className={`absolute top-[5px] font-semibold whitespace-nowrap ${scale.broken === "high" ? "right-0" : "left-0"}`}>{tlWhole(own!.min)}</span>
               )}
             </>
           )}

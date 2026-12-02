@@ -86,7 +86,7 @@ export function VoicePanel({
             const shown = selected ? all.filter(({ ins }) => fromSite(ins).length > 0) : all;
             const max = Math.max(1, ...shown.map(({ ins }) => ins.mentions));
             return (
-              <div key={c.group} className="scroll-quiet relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 max-md:border-t md:[&+&]:border-l">
+              <div key={c.group} className="scroll-quiet scroll-fade relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 min-[1100px]:pb-20 max-md:border-t md:[&+&]:border-l">
                 <div className="mb-1 flex items-baseline justify-between gap-2">
                   <h2 className={`flex items-center gap-1.5 text-[0.9rem] font-bold ${c.tone}`}>
                     <Icon name={c.icon} className="h-[17px] w-[17px]" />
