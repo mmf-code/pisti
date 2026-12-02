@@ -30,4 +30,5 @@ export const KEEP_PRODUCT =
 
 export const INSTRUCTION_MIN = 3;
 export const INSTRUCTION_MAX = 200;
-export const MAX_EDITS = 8;
+export const MAX_EDITS = 24;
+export const MAX_RUNNING = 4;

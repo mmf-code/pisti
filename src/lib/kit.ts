@@ -97,6 +97,13 @@ export type ImageEdit = {
   error?: string;
   startedAt: number;
   endedAt?: number;
+  prompt?: string;
+  aspectRatio?: string;
+  width?: number;
+  height?: number;
+  fileSize?: number;
+  contentType?: string;
+  description?: string;
 };
 
 export type ToolCall = {

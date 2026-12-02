@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Scene } from "@/lib/agent-scene";
-import { EDIT_PRESETS, INSTRUCTION_MAX, INSTRUCTION_MIN, MAX_EDITS, PRESET_ORDER } from "@/lib/edit-presets";
+import { EDIT_PRESETS, INSTRUCTION_MAX, INSTRUCTION_MIN, MAX_EDITS, MAX_RUNNING, PRESET_ORDER } from "@/lib/edit-presets";
 import type { EditPreset, ImageEdit, Kit } from "@/lib/kit";
 import type { Phase } from "@/lib/view";
 import { AgentStage } from "./agent-table";
@@ -280,24 +280,27 @@ function EditStudio({
 
   const edit = edits.find((e) => e.id === selected);
   const original = originals.find((o) => o.key === selected);
-  const running = edits.find((e) => e.status === "running");
+  const runningCount = edits.filter((e) => e.status === "running").length;
   useEffect(() => {
-    if (!running) return;
+    if (!runningCount) return;
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
-  }, [running]);
+  }, [runningCount]);
 
   const shown = edit ? (edit.status === "done" && !before ? edit.url : edit.baseUrl) : original?.url;
   const label = edit ? edit.label : (original?.label ?? "");
-  const baseKey = edit ? (edit.status === "done" ? edit.id : null) : (original?.key ?? null);
+  const keyOf = (url: string) => originals.find((o) => o.url === url)?.key ?? edits.find((e) => e.status === "done" && e.url === url)?.id ?? null;
+  const baseKey = edit ? (edit.status === "done" ? edit.id : keyOf(edit.baseUrl)) : (original?.key ?? null);
+  const baseLabel = !baseKey ? "" : (originals.find((o) => o.key === baseKey)?.label ?? edits.find((e) => e.id === baseKey)?.label ?? "");
   const left = MAX_EDITS - edits.length;
-  const blocked = running
-    ? "fal bir düzenlemeyi bitiriyor. Bitince yenisini isteyin."
-    : left <= 0
+  const blocked =
+    left <= 0
       ? `Bu kitte en fazla ${MAX_EDITS} düzenleme yapılabilir.`
-      : !baseKey
-        ? "Bu düzenleme bitmedi. Başlamak için alttan bitmiş bir görsel seçin."
-        : null;
+      : runningCount >= MAX_RUNNING
+        ? `fal aynı anda ${MAX_RUNNING} düzenleme yapıyor. Biri bitince yenisini isteyin.`
+        : !baseKey
+          ? "Başlamak için alttan bir görsel seçin."
+          : null;
   const instruction = draft.trim();
 
   const send = async (preset: EditPreset) => {
@@ -429,8 +432,16 @@ function EditStudio({
 
         <aside className="flex-none border-t border-kitchen-line bg-kitchen-2 px-4 py-4 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-2 min-[900px]:overflow-auto min-[900px]:border-t-0 min-[900px]:border-l">
           <p className="text-[0.78rem] text-kitchen-dim">
-            Başlangıç: <span className="text-kitchen-ink">{baseKey ? label : "bitmiş bir görsel seçin"}</span>
+            Başlangıç: <span className="text-kitchen-ink">{baseKey ? baseLabel : "bir görsel seçin"}</span>
           </p>
+          {runningCount > 0 && (
+            <p role="status" className="mt-1.5 flex items-center gap-2 text-[0.78rem] text-kitchen-dim">
+              <span className="relative h-1.5 w-1.5 flex-none rounded-full bg-marker">
+                <span className="pulse absolute inset-0" aria-hidden />
+              </span>
+              fal {runningCount} düzenleme yapıyor. Yenisini de isteyebilirsiniz.
+            </p>
+          )}
           <h3 className="mt-3 text-[0.86rem] font-semibold">Hazır düzenlemeler</h3>
           <ul className="mt-2 space-y-1.5">
             {PRESET_ORDER.map((p) => (
@@ -482,6 +493,7 @@ function EditStudio({
             </button>
           </form>
           {(error || blocked) && <p className="mt-2 text-[0.8rem] text-[#f0a493]">{error ?? blocked}</p>}
+          {edit && edit.status !== "running" && <FalResult edit={edit} />}
           <p className="mt-4 text-[0.76rem] leading-[1.45] text-kitchen-dim">
             fal&apos;a ürünün şeklini, rengini ve yazısını korumasını söyleriz. Sonucu yine de kontrol edin. Her düzenleme bir fal isteğidir; bu kitte {Math.max(0, left)}{" "}
             düzenleme kaldı.
@@ -489,6 +501,50 @@ function EditStudio({
         </aside>
       </div>
     </dialog>
+  );
+}
+
+const kb = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB` : `${Math.round(n / 1000)} KB`);
+
+function FalResult({ edit }: { edit: ImageEdit }) {
+  const rows: [string, string][] = [
+    ["Model", edit.model],
+    ...(edit.requestId ? ([["İstek", edit.requestId]] as [string, string][]) : []),
+    ...(edit.endedAt ? ([["Süre", secs(edit.endedAt - edit.startedAt)]] as [string, string][]) : []),
+    ...(edit.width && edit.height ? ([["Boyut", `${edit.width} × ${edit.height} px`]] as [string, string][]) : []),
+    ...(edit.fileSize ? ([["Dosya", `${(edit.contentType ?? "image/png").replace("image/", "").toUpperCase()}, ${kb(edit.fileSize)}`]] as [string, string][]) : []),
+    ...(edit.aspectRatio ? ([["Oran", edit.aspectRatio === "auto" ? "görselin kendi oranı" : edit.aspectRatio]] as [string, string][]) : []),
+  ];
+  return (
+    <section aria-label="fal yanıtı" className="mt-4 rounded-[10px] border border-kitchen-line bg-kitchen px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <h3 className="text-[0.86rem] font-semibold">fal yanıtı</h3>
+        <span className={`text-[0.76rem] ${edit.status === "done" ? "text-[#9fd3a8]" : "text-[#f0a493]"}`}>{edit.status === "done" ? "tamamlandı" : "başarısız"}</span>
+        {edit.status === "done" && edit.url && (
+          <a href={edit.url} download target="_blank" rel="noreferrer" className="btn ml-auto h-7 min-h-0 border border-kitchen-line px-2.5 text-[0.76rem] text-kitchen-ink hover:border-kitchen-dim">
+            İndir
+          </a>
+        )}
+      </div>
+      <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[0.76rem]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-kitchen-dim">{k}</dt>
+            <dd className="num min-w-0 truncate" title={v}>
+              {v}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {edit.error && <p className="mt-2 text-[0.76rem] text-[#f0a493]">{edit.error}</p>}
+      {edit.description && <p className="mt-2 text-[0.76rem] leading-[1.45] text-kitchen-ink">{edit.description}</p>}
+      {edit.prompt && (
+        <details className="mt-2 text-[0.76rem]">
+          <summary className="cursor-pointer text-kitchen-dim hover:text-kitchen-ink">fal&apos;a giden komut</summary>
+          <p className="mt-1 leading-[1.45] text-kitchen-ink">{edit.prompt}</p>
+        </details>
+      )}
+    </section>
   );
 }
 
