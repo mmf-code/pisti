@@ -13,6 +13,7 @@ export type SceneSource = {
   mono: string;
   state: SourceState;
   searching: boolean;
+  ended: number;
   calls: ToolCall[];
 };
 
@@ -40,18 +41,20 @@ export type Scene = {
   imageUrl: string | null;
   videoReady: boolean;
   finished: number;
+  resultsIn: boolean;
 };
 
 const STALE_MS = 90_000;
 const ERROR_MS = 2_500;
 
-const THINKING: Record<StepId, string> = {
+const THINKING: Partial<Record<StepId, string>> = {
   source: "Linki okuyup plan yapıyor",
   discover: "Aynı ürünü diğer sitelerde eşleştiriyor",
   sources: "Fiyatları ve yorumları ayıklıyor",
   analysis: "Müşteri sesini çıkarıyor",
   copy: "Sayfa metnini yazıyor",
   fixes: "Sayfanız için değişiklikleri çıkarıyor",
+  signals: "İade ve şikâyet sinyallerini çıkarıyor",
   image: "Sahneyi yorumlardan seçiyor",
   video: "Videoyu hazırlıyor",
 };
@@ -96,7 +99,8 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
       logo: meta.logo,
       mono: meta.mono,
       state,
-      searching: inFlight.some((c) => SEARCH_PATH.test(c.target)),
+      searching: inFlight.length ? inFlight.some((c) => SEARCH_PATH.test(c.target)) : Boolean(last && SEARCH_PATH.test(last.target)),
+      ended: ended.length,
       calls: own,
     };
   });
@@ -143,7 +147,7 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
         : `${reading.length} siteyi aynı anda okuyor: ${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}`;
   } else if (wiroActive && wiroStep) {
     mood = freshError ? "error" : "thinking";
-    line = THINKING[wiroStep.id];
+    line = THINKING[wiroStep.id] ?? wiroStep.label;
   } else if (making) {
     mood = "creating";
     line = making === "image" ? "Gerçek fotoğraftan kullanım sahnesini üretiyor" : "Sahneden 5 saniyelik videoyu üretiyor";
@@ -163,5 +167,6 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
     imageUrl: image.url ?? null,
     videoReady: Boolean(video.url),
     finished: ended.length,
+    resultsIn: Boolean(kit.voice) || kit.steps.some((s) => s.id === "analysis" && (s.status === "done" || s.status === "failed")),
   };
 }
