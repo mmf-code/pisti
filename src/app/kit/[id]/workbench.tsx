@@ -8,6 +8,7 @@ import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
 import { MarketPanel } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
+import { SignalsStrip } from "./parts/signals-strip";
 import { TopBar } from "./parts/top-bar";
 import { VoicePanel } from "./parts/voice-panel";
 
@@ -87,6 +88,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         </div>
         <div className="flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0">
           <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} />
+          <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
           <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
         </div>
       </main>
