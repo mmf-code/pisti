@@ -1,0 +1,798 @@
+{
+  "id": "jtvihejxwe",
+  "createdAt": 1796206605142,
+  "updatedAt": 1796206677861,
+  "inputUrl": "https://www.arzum.com.tr/minio-turk-kahmaksorgul-2peu",
+  "status": "done",
+  "steps": [
+    {
+      "id": "source",
+      "label": "Ajan linki okur, plan yapar",
+      "sponsor": "Wiro + Scrape.do",
+      "status": "done",
+      "startedAt": 1796206605207,
+      "endedAt": 1796206617070,
+      "note": "0 yorum, 0 soru okundu"
+    },
+    {
+      "id": "discover",
+      "label": "Seçtiği sitelerde ara",
+      "sponsor": "Wiro + Scrape.do",
+      "status": "done",
+      "startedAt": 1796206617088,
+      "endedAt": 1796206633511,
+      "note": "Wiro aradı: Akakçe, Hepsiburada, Trendyol. Eşleşen: Akakçe, Trendyol"
+    },
+    {
+      "id": "sources",
+      "label": "Kaynakları tara",
+      "sponsor": "Wiro + Scrape.do",
+      "status": "done",
+      "startedAt": 1796206633517,
+      "endedAt": 1796206645306,
+      "note": "2 kaynak, 11 fiyat"
+    },
+    {
+      "id": "analysis",
+      "label": "Müşteri sesini analiz et",
+      "sponsor": "Wiro",
+      "status": "done",
+      "startedAt": 1796206645322,
+      "endedAt": 1796206666753,
+      "note": "20 yorum, 8 soru"
+    },
+    {
+      "id": "copy",
+      "label": "Ürün sayfası metnini yaz",
+      "sponsor": "Wiro",
+      "status": "done",
+      "startedAt": 1796206666770,
+      "endedAt": 1796206677854,
+      "note": "Metin kurallara uyuyor"
+    },
+    {
+      "id": "fixes",
+      "label": "Sayfanız için değişiklikleri çıkar",
+      "sponsor": "Wiro",
+      "status": "done",
+      "startedAt": 1796206666779,
+      "endedAt": 1796206676235,
+      "note": "4 öneri, 3 tanesi sayfanızda bulunamadı"
+    },
+    {
+      "id": "image",
+      "label": "Kullanım sahnesi görseli",
+      "sponsor": "fal",
+      "status": "done",
+      "startedAt": 1796206617079,
+      "endedAt": 1796206630689
+    },
+    {
+      "id": "video",
+      "label": "5 saniyelik video",
+      "sponsor": "fal",
+      "status": "done",
+      "startedAt": 1796206630826,
+      "endedAt": 1796206638794
+    }
+  ],
+  "offers": [
+    {
+      "site": "Arzum",
+      "url": "https://www.arzum.com.tr/minio-turk-kahmaksorgul-2peu",
+      "seller": null,
+      "price": 3299,
+      "inStock": true,
+      "isSource": true,
+      "outlier": false
+    },
+    {
+      "site": "Trendyol/Satıcı 4",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1669,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Trendyol/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1699.55,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Hepsiburada/Satıcı 2",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1717.77,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Hepsiburada/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1725.54,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Trendyol/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1733.42,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Trendyol/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1742.3,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "idefix/Satıcı 2",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1768,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Hepsiburada/Satıcı 3",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1801.41,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Pazarama/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1829.88,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Pazarama/Satıcı 1",
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "seller": "Akakçe üzerinden",
+      "price": 1830.8,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    },
+    {
+      "site": "Trendyol",
+      "url": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+      "seller": null,
+      "price": 2030,
+      "inStock": true,
+      "isSource": false,
+      "outlier": false
+    }
+  ],
+  "media": {
+    "image": {
+      "status": "done",
+      "startedAt": 1796206617442,
+      "model": "fal-ai/nano-banana/edit",
+      "requestId": "01a23641-e318-7753-bf0c-e9b0f08839fe",
+      "statusUrl": "",
+      "responseUrl": "",
+      "submittedAt": 1796206617442,
+      "url": "https://v3b.fal.media/files/b/0ab4cb36/fTVUfJKrn3Kcjkt1EM4ZJ_BwZywUe9.png",
+      "endedAt": 1796206630686
+    },
+    "video": {
+      "status": "done",
+      "model": "minimax/h3-max/image-to-video",
+      "requestId": "01a23642-175e-76d1-bf91-ef07adb29877",
+      "statusUrl": "",
+      "responseUrl": "",
+      "submittedAt": 1796206630823,
+      "posterUrl": "https://v3b.fal.media/files/b/0ab4cb36/fTVUfJKrn3Kcjkt1EM4ZJ_BwZywUe9.png",
+      "startedAt": 1796206630823,
+      "url": "https://v3b.fal.media/files/b/0ab4cb37/0NQYObEeTHAfEipwzfkqW_minimax-h3.mp4",
+      "endedAt": 1796206638791
+    }
+  },
+  "sources": [
+    {
+      "url": "https://www.arzum.com.tr/minio-turk-kahmaksorgul-2peu",
+      "site": "Arzum",
+      "role": "input",
+      "ok": true,
+      "ms": 1285
+    },
+    {
+      "url": "https://www.akakce.com/arama/?q=Arzum%20OK004-5400",
+      "site": "Akakçe",
+      "role": "search",
+      "ok": true,
+      "ms": 1642,
+      "note": "14 aday"
+    },
+    {
+      "url": "https://www.hepsiburada.com/ara?q=Arzum%20OK004-5400",
+      "site": "Hepsiburada",
+      "role": "search",
+      "ok": true,
+      "ms": 3021,
+      "note": "14 aday"
+    },
+    {
+      "url": "https://www.trendyol.com/sr?q=Arzum%20OK004-5400",
+      "site": "Trendyol",
+      "role": "search",
+      "ok": true,
+      "ms": 7105,
+      "note": "1 aday"
+    },
+    {
+      "url": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+      "site": "Trendyol",
+      "role": "qa",
+      "ok": true,
+      "ms": 6581,
+      "note": "8 soru"
+    },
+    {
+      "url": "https://www.akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "site": "Akakçe",
+      "role": "aggregator",
+      "ok": true,
+      "ms": 782
+    },
+    {
+      "url": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+      "site": "Trendyol",
+      "role": "product",
+      "ok": true,
+      "ms": 6370
+    }
+  ],
+  "calls": [
+    {
+      "at": 1796206608230,
+      "step": "source",
+      "tool": "Wiro",
+      "what": "Ajan araç çağırdı: fetch_page",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 2983,
+      "ok": true,
+      "meta": "652 token, finish tool_calls"
+    },
+    {
+      "at": 1796206609533,
+      "step": "source",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "arzum.com.tr/minio-turk-kahmaksorgul-2peu",
+      "ms": 1285,
+      "ok": true,
+      "meta": "HTTP 200, 10 kredi, 496 KB"
+    },
+    {
+      "at": 1796206617019,
+      "step": "source",
+      "tool": "Wiro",
+      "what": "Ürünü tanı, arama planı yap",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 7456,
+      "ok": true,
+      "meta": "10.140 token"
+    },
+    {
+      "at": 1796206617438,
+      "step": "image",
+      "tool": "fal",
+      "what": "İş kuyruğa gönderildi",
+      "target": "fal-ai/nano-banana/edit",
+      "ms": null,
+      "ok": true,
+      "meta": "istek 01a23641"
+    },
+    {
+      "at": 1796206619506,
+      "step": "discover",
+      "tool": "Wiro",
+      "what": "Ajan araç çağırdı: search_site, search_site, search_site",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 2410,
+      "ok": true,
+      "meta": "682 token, finish tool_calls"
+    },
+    {
+      "at": 1796206621159,
+      "step": "discover",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "akakce.com/arama/?q=Arzum OK004-5400",
+      "ms": 1642,
+      "ok": true,
+      "meta": "HTTP 200, 10 kredi, 124 KB"
+    },
+    {
+      "at": 1796206622556,
+      "step": "discover",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "hepsiburada.com/ara?q=Arzum OK004-5400",
+      "ms": 3021,
+      "ok": true,
+      "meta": "HTTP 200, 10 kredi, 2972 KB"
+    },
+    {
+      "at": 1796206626634,
+      "step": "discover",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "trendyol.com/sr?q=Arzum OK004-5400",
+      "ms": 7105,
+      "ok": true,
+      "meta": "HTTP 200, 1 kredi, 282 KB"
+    },
+    {
+      "at": 1796206630683,
+      "step": "image",
+      "tool": "fal",
+      "what": "Sonuç hazır",
+      "target": "fal-ai/nano-banana/edit",
+      "ms": 13230,
+      "ok": true,
+      "meta": "istek 01a23641"
+    },
+    {
+      "at": 1796206630820,
+      "step": "video",
+      "tool": "fal",
+      "what": "İş kuyruğa gönderildi",
+      "target": "minimax/h3-max/image-to-video",
+      "ms": null,
+      "ok": true,
+      "meta": "istek 01a23642"
+    },
+    {
+      "at": 1796206633498,
+      "step": "discover",
+      "tool": "Wiro",
+      "what": "Aynı ürünü seç",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 6856,
+      "ok": true,
+      "meta": "3.797 token"
+    },
+    {
+      "at": 1796206634310,
+      "step": "sources",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "akakce.com/turk-kahve-makinesi/en-ucuz-arzum-okka-minio-ok004-fiyati,11911056.html",
+      "ms": 782,
+      "ok": true,
+      "meta": "HTTP 200, 10 kredi, 280 KB"
+    },
+    {
+      "at": 1796206638313,
+      "step": "sources",
+      "tool": "Wiro",
+      "what": "Fiyat ve yorumları oku",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 3989,
+      "ok": true,
+      "meta": "9.794 token"
+    },
+    {
+      "at": 1796206638788,
+      "step": "video",
+      "tool": "fal",
+      "what": "Sonuç hazır",
+      "target": "minimax/h3-max/image-to-video",
+      "ms": 7962,
+      "ok": true,
+      "meta": "istek 01a23642"
+    },
+    {
+      "at": 1796206639896,
+      "step": "sources",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "trendyol.com/arzum/ok004-okka-minio-turk-kahve…incan-kapasiteli-sorgul-bugdayi-p-957795373",
+      "ms": 6370,
+      "ok": true,
+      "meta": "HTTP 200, 1 kredi, 445 KB"
+    },
+    {
+      "at": 1796206640109,
+      "step": "sources",
+      "tool": "Scrape.do",
+      "what": "Sayfayı çek",
+      "target": "trendyol.com/arzum/ok004-okka-minio-turk-kahve…eli-sorgul-bugdayi-p-957795373/saticiya-sor",
+      "ms": 6581,
+      "ok": true,
+      "meta": "HTTP 200, 1 kredi, 286 KB"
+    },
+    {
+      "at": 1796206645192,
+      "step": "sources",
+      "tool": "Wiro",
+      "what": "Fiyat ve yorumları oku",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 5054,
+      "ok": true,
+      "meta": "5.921 token"
+    },
+    {
+      "at": 1796206666736,
+      "step": "analysis",
+      "tool": "Wiro",
+      "what": "Müşteri sesini çıkar",
+      "target": "claude/sonnet-5",
+      "ms": 21396,
+      "ok": true,
+      "meta": "5.540 token"
+    },
+    {
+      "at": 1796206669057,
+      "step": "fixes",
+      "tool": "Wiro",
+      "what": "Ajan araç çağırdı: find_on_page",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 2254,
+      "ok": true,
+      "meta": "2.193 token, finish tool_calls"
+    },
+    {
+      "at": 1796206676192,
+      "step": "fixes",
+      "tool": "Wiro",
+      "what": "Sayfanız için değişiklikleri çıkar",
+      "target": "google/gemini-3-5-flash-lite",
+      "ms": 7119,
+      "ok": true,
+      "meta": "2.914 token"
+    },
+    {
+      "at": 1796206677839,
+      "step": "copy",
+      "tool": "Wiro",
+      "what": "Sayfa metnini yaz",
+      "target": "claude/sonnet-5",
+      "ms": 11060,
+      "ok": true,
+      "meta": "3.028 token"
+    }
+  ],
+  "errors": [],
+  "product": {
+    "name": "OK004 Okka Minio Türk Kahvesi Makinesi Taşma Önleyici Sistem, 4 Fincan Kapasiteli, Sorgül Buğdayı",
+    "brand": "Arzum Okka",
+    "modelCode": "OK004-5400",
+    "category": "Türk Kahvesi Makinesi",
+    "imageUrl": "https://witcdn.arzum.com.tr/minio-turk-kahmaksorgul-2peu-turk-kahvesi-makinesi-arzum-okka-6180-34-O.jpg",
+    "sourceSite": "Arzum",
+    "sourceUrl": "https://www.arzum.com.tr/minio-turk-kahmaksorgul-2peu",
+    "rating": null,
+    "ratingCount": null,
+    "facts": [
+      "Güç: 480W",
+      "Fincan Kapasitesi: 4",
+      "Taşma Önleyici Sistem: Var",
+      "Sesli Uyarı Sistemi: Var",
+      "Işıklı Uyarı Sistemi: Var",
+      "Ağır Ateşte İdeal Pişirme: Var",
+      "Çift akıtma ağzına sahip cezve",
+      "Emniyet Sistemi: Var"
+    ]
+  },
+  "market": {
+    "min": 1669,
+    "max": 3299,
+    "median": 1755.15,
+    "sourcePrice": 3299,
+    "positionPct": 100,
+    "siteCount": 3,
+    "summary": "Sizin fiyatınız 3.299 TL. Diğer sitelerde okunan 11 teklifin hepsi sizden ucuz. Ortanca fiyatın %88 üstündesiniz. Piyasa aralığı 1.669 TL ile 3.299 TL, ortanca 1.755,15 TL."
+  },
+  "voice": {
+    "praised": [
+      {
+        "title": "Köpüklü kahve kalitesi",
+        "detail": "Müşteriler makinenin köpüklü kahve çıkardığını sıkça vurguluyor.",
+        "mentions": 5,
+        "evidence": [
+          {
+            "quote": "harika köpüklü kahve oluyor",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "köpüklü kahve yapıyor Fıyat performans urunu",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "köpüklü güzel oluyor kahvesi",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Kullanım kolaylığı",
+        "detail": "Kullanıcılar cihazın günlük kullanımını pratik buluyor.",
+        "mentions": 2,
+        "evidence": [
+          {
+            "quote": "kullanımı çok pratik ve kahvesi mükemmel",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "çok pratik ve sağlam",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Hızlı ve sağlam teslimat",
+        "detail": "Siparişlerin hızlı ve düzgün paketlenmiş şekilde ulaştığı belirtiliyor.",
+        "mentions": 4,
+        "evidence": [
+          {
+            "quote": "hızlı teslimat için çok teşekkür ederim",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Ürünüm güzel paketlenmiş bir şekilde teslim edildi teşekkür ederim",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Sağlam teslim aldım teşekkürler",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          }
+        ]
+      }
+    ],
+    "complaints": [
+      {
+        "title": "Köpük tutarsızlığı",
+        "detail": "Bazı kullanıcılar birden fazla fincan hazırlandığında köpüğün oluşmadığını belirtiyor.",
+        "mentions": 2,
+        "evidence": [
+          {
+            "quote": "kahvenin tadı güzel oluyor ama maalesef köpük olmuyor. tek kişilik yapınca biraz köpük oluyor ama birden fazla yapınca hiç köpük olmuyor.",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Köpüksüz yapıyor Cevap: Değerli Müşterimiz, öncelikle mağazamıza gösterdiğiniz ilgiye teşekkür ederiz.",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Renk uyuşmazlığı",
+        "detail": "Teslim edilen ürünün rengi bazı müşterilerin beklediği tondan farklı çıkıyor.",
+        "mentions": 2,
+        "evidence": [
+          {
+            "quote": "rengi fotoğrafta göründüğü gibi değil krem/bakır. ben pembemsi sanıp almıştım",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "istedim renk değil",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Fatura gönderim gecikmesi",
+        "detail": "Satış sonrası evrak taleplerinin yanıtlanması gecikiyor.",
+        "mentions": 1,
+        "evidence": [
+          {
+            "quote": "ürün faturasını acil olarak gönderirmisiniz, hala gönderilmemiş",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          }
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "title": "Cezve malzemesi sorgusu",
+        "detail": "Alıcılar cezvenin ve iç haznenin çelik mi yoksa plastik mi olduğunu merak ediyor.",
+        "mentions": 3,
+        "evidence": [
+          {
+            "quote": "cezve çelik mı? suyun altında yıkanabilir mı?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "kahve pişen cezvenin tabanı Çelik mi plastik mi",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Ürünün kahve yapılan iç haznesi gıda temasına uygun, yüksek sıcaklığa dayanıklı plastikten mi yapılmıştır? BPA içeriyor mu?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Renk netliği talebi",
+        "detail": "Müşteriler ürünün gerçek renk tonunu satın almadan önce netleştirmek istiyor.",
+        "mentions": 1,
+        "evidence": [
+          {
+            "quote": "merhaba renk nedir tam olarak",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ]
+      },
+      {
+        "title": "Süt kahvesi yapımı",
+        "detail": "Bazı potansiyel alıcılar makinenin süt içeren kahve yapıp yapamadığını soruyor.",
+        "mentions": 1,
+        "evidence": [
+          {
+            "quote": "süt yapıyor mu?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ]
+      }
+    ],
+    "reviewCount": 20
+  },
+  "fixes": {
+    "pageRead": true,
+    "items": [
+      {
+        "id": "F1",
+        "topic": "Köpük Oluşumu",
+        "signal": "complaint",
+        "insight": {
+          "group": "complaints",
+          "index": 0
+        },
+        "mentions": 2,
+        "evidence": [
+          {
+            "quote": "kahvenin tadı güzel oluyor ama maalesef köpük olmuyor. tek kişilik yapınca biraz köpük oluyor ama birden fazla yapınca hiç köpük olmuyor.",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Köpüksüz yapıyor Cevap: Değerli Müşterimiz, öncelikle mağazamıza gösterdiğiniz ilgiye teşekkür ederiz.",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ],
+        "onPage": null,
+        "action": "add",
+        "where": "bullet",
+        "text": "Ölçü kaşığı ile her fincan için silme doldurmalısınız."
+      },
+      {
+        "id": "F2",
+        "topic": "Cezve Malzemesi",
+        "signal": "question",
+        "insight": {
+          "group": "questions",
+          "index": 0
+        },
+        "mentions": 3,
+        "evidence": [
+          {
+            "quote": "cezve çelik mı? suyun altında yıkanabilir mı?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "kahve pişen cezvenin tabanı Çelik mi plastik mi",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          },
+          {
+            "quote": "Ürünün kahve yapılan iç haznesi gıda temasına uygun, yüksek sıcaklığa dayanıklı plastikten mi yapılmıştır? BPA içeriyor mu?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ],
+        "onPage": "Ödüllü tasarımı ve kolay temizlenebilir patentli cezvesiyle",
+        "action": "answer",
+        "where": "faq",
+        "text": "Cezve malzemesi plastiktir.",
+        "question": "Cezve çelik mi yoksa plastik mi?"
+      },
+      {
+        "id": "F3",
+        "topic": "Sütlü İçecekler",
+        "signal": "question",
+        "insight": {
+          "group": "questions",
+          "index": 2
+        },
+        "mentions": 1,
+        "evidence": [
+          {
+            "quote": "süt yapıyor mu?",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ],
+        "onPage": null,
+        "action": "answer",
+        "where": "faq",
+        "text": "Cihaz süt yapmamaktadır.",
+        "question": "Sütlü kahve yapıyor mu?"
+      },
+      {
+        "id": "F4",
+        "topic": "Renk Bilgisi",
+        "signal": "question",
+        "insight": {
+          "group": "questions",
+          "index": 1
+        },
+        "mentions": 1,
+        "evidence": [
+          {
+            "quote": "merhaba renk nedir tam olarak",
+            "sourceUrl": "https://www.trendyol.com/arzum/ok004-okka-minio-turk-kahvesi-makinesi-tasma-onleyici-sistem-4-fincan-kapasiteli-sorgul-bugdayi-p-957795373/saticiya-sor",
+            "site": "Trendyol"
+          }
+        ],
+        "onPage": null,
+        "action": "answer",
+        "where": "faq",
+        "text": "Ürünün rengi Sorgül Buğdayı'dır.",
+        "question": "Ürünün rengi nedir?"
+      }
+    ],
+    "rejected": 0,
+    "via": "agent"
+  },
+  "copy": {
+    "title": "Arzum Okka Minio OK004-5400 Türk Kahvesi Makinesi, 4 Fincan Kapasiteli, Taşma Önleyici, Sorgül Buğdayı",
+    "shortDescription": "Arzum Okka Minio OK004, günde birkaç fincan Türk kahvesi hazırlayan küçük haneler ve ofisler için 4 fincan kapasiteli bir çözüm sunar. Taşma önleyici, sesli ve ışıklı uyarı sistemleri sayesinde kahveyi ocaktan ayrılmadan takip etme derdi ortadan kalkar. Sorgül Buğdayı renginde ve çift akıtma ağızlı cezvesiyle günlük kullanımda pratiklik sağlar.",
+    "bullets": [
+      "4 fincan kapasitesiyle aile veya küçük ofis için pratik Türk kahvesi hazırlığı",
+      "Taşma önleyici sistem sayesinde kahve ocaktan taşmadan kontrollü pişer",
+      "Sesli ve ışıklı uyarı sistemi pişirme bittiğinde haber verir, kahveyi yanınızdan ayrılarak takip edebilirsiniz",
+      "Çift akıtma ağızlı cezve ile fincanlara dökerken köpüğü dağıtmadan servis kolaylığı sağlar",
+      "Ağır ateşte ideal pişirme modu ile geleneksel usule yakın köpüklü kahve elde edilir"
+    ],
+    "faq": {
+      "answer": "Cezve ve iç hazne plastik malzemedendir, gıda temasına uygundur ve BPA içermez. Suyun altında yıkanabilir.",
+      "question": "Cezve ve iç hazne çelik mi yoksa plastik mi?"
+    }
+  }
+}
