@@ -69,7 +69,7 @@ export function VoicePanel({
         ) : (
           <>
             <b className="text-[0.9rem] text-ink">Müşteri sesi</b>
-            <span className="num">{v ? (v.reviewCount ? `${fmtInt(v.reviewCount)} yorum okundu` : "Yorum bulunamadı") : ""}</span>
+            <span className="num">{v ? (v.reviewCount ? (v.partial ? `İlk ${fmtInt(v.reviewCount)} yorum okundu, kalanı okunuyor` : `${fmtInt(v.reviewCount)} yorum okundu`) : "Yorum bulunamadı") : ""}</span>
             {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar listesinde bir satıra tıklayın</span>}
           </>
         )}

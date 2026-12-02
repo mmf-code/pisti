@@ -128,6 +128,7 @@ export type Kit = {
     complaints: Insight[];
     questions: Insight[];
     reviewCount: number;
+    partial?: boolean;
   };
   copy?: {
     title: string;
