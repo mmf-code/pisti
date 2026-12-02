@@ -1,3 +1,4 @@
+import type { Depth } from "./depth";
 import type { PageFixes } from "./page-coach";
 
 export type StepId = "source" | "discover" | "sources" | "analysis" | "signals" | "copy" | "fixes" | "image" | "video";
@@ -96,6 +97,7 @@ export type Kit = {
   createdAt: number;
   updatedAt: number;
   inputUrl: string;
+  depth?: Depth;
   status: "running" | "done" | "failed";
   steps: Step[];
   product?: {

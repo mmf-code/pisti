@@ -1,8 +1,44 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { DEFAULT_DEPTH, DEPTH_ORDER, DEPTHS, parseDepth, reviewsPerShop, type Depth } from "@/lib/depth";
 import { SAMPLE_LINKS } from "@/lib/samples";
+
+const DEPTH_KEY = "pisti-depth";
+let depthMemory: Depth | null = null;
+const depthListeners = new Set<() => void>();
+const subscribeDepth = (cb: () => void) => {
+  depthListeners.add(cb);
+  return () => depthListeners.delete(cb);
+};
+const readDepth = (): Depth => {
+  if (depthMemory !== null) return depthMemory;
+  try {
+    return parseDepth(localStorage.getItem(DEPTH_KEY));
+  } catch {
+    return DEFAULT_DEPTH;
+  }
+};
+
+function useDepth(): [Depth, (d: Depth) => void] {
+  const depth = useSyncExternalStore(subscribeDepth, readDepth, () => DEFAULT_DEPTH);
+  const set = useCallback((d: Depth) => {
+    depthMemory = d;
+    try {
+      localStorage.setItem(DEPTH_KEY, d);
+    } catch {
+    }
+    depthListeners.forEach((l) => l());
+  }, []);
+  return [depth, set];
+}
+
+const DEPTH_HINT: Record<Depth, string> = {
+  low: "En kısa sürede sonuç.",
+  medium: "Süre ve yorum sayısı dengeli.",
+  high: "En çok yorum, en uzun süre.",
+};
 
 type Sample = (typeof SAMPLE_LINKS)[number];
 
@@ -53,8 +89,10 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<Sample[] | null>(null);
   const [active, setActive] = useState(-1);
+  const [depth, setDepth] = useDepth();
   const formRef = useRef<HTMLFormElement>(null);
   const inputId = useId();
+  const depthName = useId();
   const listId = useId();
   const hero = variant === "hero";
 
@@ -75,7 +113,7 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
       const res = await fetch("/api/kits", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, depth }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) {
@@ -160,7 +198,7 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
             }}
             onKeyDown={onKey}
             placeholder={hero ? "https://www.markaniz.com/urun" : "Ürün linki ya da adı"}
-            className={`min-w-0 flex-1 outline-none transition-colors ${field}`}
+            className={`min-w-0 ${hero ? "sm:flex-1" : "flex-1"} outline-none transition-colors ${field}`}
           />
           <button type="submit" className={button} disabled={busy || !value.trim()}>
             {busy ? "Başlatılıyor" : "Pazarı tara"}
@@ -196,6 +234,28 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
           <p id={`${inputId}-err`} role="alert" className={`mt-2 text-sm font-medium ${hero ? "text-complaint" : "text-[#f2a99b]"}`}>
             {error}
           </p>
+        )}
+
+        {hero && (
+          <fieldset className="mt-4" disabled={busy}>
+            <legend className="mb-2 text-sm font-semibold text-ink-2">Analiz derinliği</legend>
+            <div className="inline-flex max-w-full rounded-[12px] border border-rule-strong bg-sheet p-1">
+              {DEPTH_ORDER.map((d) => (
+                <label
+                  key={d}
+                  className={`flex min-h-[40px] cursor-pointer items-center rounded-[9px] px-4 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ${
+                    depth === d ? "bg-ink text-sheet" : "text-ink-2 hover:text-ink"
+                  }`}
+                >
+                  <input type="radio" name={depthName} value={d} checked={depth === d} onChange={() => setDepth(d)} className="sr-only" />
+                  {DEPTHS[d].label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-ink-2" aria-live="polite">
+              {DEPTH_HINT[depth]} Mağaza başına en çok {reviewsPerShop(depth)} yorum okunur.
+            </p>
+          </fieldset>
         )}
       </form>
 
