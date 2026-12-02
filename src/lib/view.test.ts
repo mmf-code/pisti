@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Kit, Offer } from "./kit";
 import { siteMeta } from "./site-logos.ts";
-import { couponPlan, fixesOf, marketLanes, marketView, platformOf, priceScale, scanView, stepPhase, verdictOf } from "./view.ts";
+import { couponPlan, fixesOf, raisePlan, marketLanes, marketView, platformOf, priceScale, scanView, stepPhase, verdictOf } from "./view.ts";
 
 const offer = (o: Partial<Offer>): Offer => ({
   site: "Trendyol",
@@ -219,4 +219,19 @@ test("couponPlan brings a price above the median down to it, and stays silent ot
   assert.deepEqual([plan.cheaper, plan.total], [1, 4]);
   assert.equal(couponPlan(make(1700, [1700, 1800], 1750)), null);
   assert.equal(couponPlan(make(null, [1700, 1800], 1750)), null);
+});
+
+test("raisePlan lifts a price below the median as far as it keeps its place, and stays silent otherwise", () => {
+  const make = (you: number | null, others: number[], median: number) =>
+    marketView(kitWith([offer({ site: "Tefal", price: you, isSource: true }), ...others.map((p, i) => offer({ site: `Trendyol/S${i}`, price: p }))], { min: Math.min(...others), max: Math.max(...others, you ?? 0), median, sourcePrice: you, positionPct: 0, siteCount: 2, summary: "" }))!;
+  const plan = raisePlan(make(2080, [1889.1, 1979, 1980, 1999, 2399, 2839], 2619))!;
+  assert.deepEqual([plan.pct, plan.price, plan.limit, plan.ceiling], [15, 2392, "next", 2399]);
+  assert.ok(plan.price < 2399);
+  assert.deepEqual([plan.cheaper, plan.total], [4, 6]);
+  const up = raisePlan(make(1150, [2190], 1670))!;
+  assert.deepEqual([up.pct, up.limit], [45, "median"]);
+  assert.ok(up.price <= 1670);
+  assert.equal(raisePlan(make(8890, [8899, 9900], 9400)), null);
+  assert.equal(raisePlan(make(3299, [1700, 1800], 1750)), null);
+  assert.equal(raisePlan(make(null, [1700, 1800], 1750)), null);
 });

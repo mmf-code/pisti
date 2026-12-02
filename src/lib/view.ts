@@ -174,3 +174,28 @@ export function couponPlan(market: MarketView): CouponPlan | null {
   const others = market.rows.filter((r) => !r.isSource && !r.outlier && r.price != null).map((r) => r.price!);
   return { pct, price, cheaper: others.filter((p) => p < price).length, total: others.length, median: market.median };
 }
+
+export type RaisePlan = {
+  pct: number;
+  price: number;
+  cheaper: number;
+  total: number;
+  ceiling: number;
+  limit: "next" | "median";
+  median: number;
+};
+
+export function raisePlan(market: MarketView): RaisePlan | null {
+  const src = market.sourcePrice;
+  if (src == null || src <= 0 || market.keptCount === 0 || src >= market.median) return null;
+  const others = market.rows.filter((r) => !r.isSource && !r.outlier && r.price != null).map((r) => r.price!);
+  const next = Math.min(...others.filter((p) => p > src));
+  const limit = next <= market.median ? "next" : "median";
+  const ceiling = Math.min(next, market.median);
+  const at = (pct: number) => Math.round(src * (100 + pct)) / 100;
+  let pct = Math.floor(((ceiling - src) / src) * 100);
+  while (pct >= 1 && (limit === "next" ? at(pct) >= ceiling : at(pct) > ceiling)) pct--;
+  if (pct < 1) return null;
+  const price = at(pct);
+  return { pct, price, cheaper: others.filter((p) => p < price).length, total: others.length, ceiling, limit, median: market.median };
+}

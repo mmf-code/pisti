@@ -11,7 +11,7 @@ import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
 import { LiveStage } from "./parts/live-stage";
-import { MarketChart, MarketPanel, OfferRows } from "./parts/market-panel";
+import { MarketChart, MarketPanel, OfferRows, type PriceMove } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
 import { PanelWindow } from "./parts/panel-window";
 import { SignalsStrip } from "./parts/signals-strip";
@@ -41,8 +41,13 @@ export function Workbench({ initial }: { initial: Kit }) {
   const [opened, setOpened] = useState(false);
   const focusView = kit.status === "running" && !opened;
   const [seed, setSeed] = useState<{ n: number; text: string } | null>(null);
-  const askAboutCoupon = () => {
-    setSeed((s) => ({ n: (s?.n ?? 0) + 1, text: "Fiyatım pazarın üstünde. İndirim ya da kupon yapmalı mıyım, pazar ve yorumlar ne diyor?" }));
+  const askAboutPrice = (move: PriceMove) => {
+    const tl = `${Math.round(move.price).toLocaleString("tr-TR")} TL`;
+    const text =
+      move.kind === "raise"
+        ? `Fiyatım pazarın ortancasının altında. Pişti %${move.pct} zamla ${tl} öneriyor. Bu zammı yapmalı mıyım, neden? Pazar ve yorumlar ne diyor?`
+        : `Fiyatım pazarın ortancasının üstünde. Pişti %${move.pct} kuponla ${tl} öneriyor. İndirim ya da kupon yapmalı mıyım, neden? Pazar ve yorumlar ne diyor?`;
+    setSeed((s) => ({ n: (s?.n ?? 0) + 1, text }));
     setAskOpen(true);
   };
   const live = isLive(kit);
@@ -125,7 +130,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           />
         </div>
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
-          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutCoupon} />
+          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} />
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
           <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
             <VoicePanel
