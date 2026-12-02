@@ -3,7 +3,7 @@ import path from "node:path";
 import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { caseAnswers } from "./answers";
 import { BRAND } from "./brand";
-import type { Insight, Kit, Offer, SourceTrail } from "./kit";
+import type { Insight, Kit, Offer, ReasonCount, ReasonId, SourceTrail } from "./kit";
 import { fmtTL } from "./market";
 import { fetchPublicBytes } from "./safe-fetch";
 import { usageLine, usageTotals } from "./usage";
@@ -36,6 +36,15 @@ const C = {
   praise: "#2e6a4c",
   complaint: "#a4412e",
   question: "#2b5687",
+};
+
+const TONE: Record<ReasonId, { ink: string; tint: string; track: string }> = {
+  ariza: { ink: "#a4412e", tint: "#f1e3de", track: "#e7c9c1" },
+  iade: { ink: "#84406f", tint: "#ece3e6", track: "#dcc8d2" },
+  beklenti: { ink: "#5a4c96", tint: "#e4e4ec", track: "#cccbdf" },
+  olcu: { ink: "#2b5687", tint: "#dfe5ea", track: "#c1ceda" },
+  kargo: { ink: "#2a6b72", tint: "#e0e8e6", track: "#c3d3d3" },
+  fiyat: { ink: "#8a6200", tint: "#ebe7dc", track: "#dcd1bc" },
 };
 
 const s = StyleSheet.create({
@@ -182,7 +191,11 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
   const raise = view ? raisePlan(view) : null;
   const fixes = fixesOf(kit);
   const signals = kit.signals;
-  const reasons = signals ? signals.reasons.filter((r) => r.count > 0) : [];
+  const named = (r: ReasonCount) => r.count + (r.lowStar?.count ?? 0);
+  const reasons = signals ? signals.reasons.filter((r) => named(r) > 0).sort((a, b) => named(b) - named(a)) : [];
+  const quiet = signals ? signals.reasons.filter((r) => named(r) === 0) : [];
+  const maxNamed = Math.max(1, ...reasons.map(named));
+  const lowStarRead = signals?.reasons[0]?.lowStar?.of ?? 0;
   const date = new Date(kit.createdAt).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" });
 
   return (
@@ -299,22 +312,43 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
           <View style={s.section} wrap={false}>
             <Text style={s.h2}>İade ve şikâyet nedenleri</Text>
             <Text style={s.muted}>
-              {signals.reviewCount} yorum nedenlere göre sayıldı. Satış verisi değil: sayılar yorumların kaçının bu nedeni andığını gösterir.
+              {lowStarRead ? `${signals.reviewCount} + ${lowStarRead} düşük puanlı` : signals.reviewCount} yorum nedenlere göre sayıldı. Satış verisi değil: sayılar yorumların kaçının bu nedeni andığını gösterir.
             </Text>
             {reasons.length === 0 && <Text style={{ marginTop: 6 }}>Yorumlarda iade ya da şikâyet nedeni öne çıkmadı.</Text>}
-            {reasons.map((r) => (
-              <View key={r.id} style={{ marginTop: 7 }}>
-                <Text style={{ fontWeight: 600 }}>{r.phrase}</Text>
-                {r.quotes.slice(0, 3).map((q, j) => (
-                  <View key={j} style={[s.row, { alignItems: "flex-end", flexWrap: "wrap" }]}>
-                    <Text style={s.quote}>“{q.quote}”</Text>
-                    <Link src={q.url} style={[s.link, { fontSize: 7.5, marginLeft: 4, marginBottom: 1.5 }]}>
-                      {q.site}
-                    </Link>
+            <View style={[s.row, { flexWrap: "wrap", gap: 8, marginTop: 8 }]}>
+              {reasons.map((r, i) => {
+                const t = TONE[r.id] ?? TONE.ariza;
+                const wide = i === 0 && reasons.length % 2 === 1;
+                return (
+                  <View key={r.id} style={{ width: wide ? 511 : 251.5, backgroundColor: t.tint, borderRadius: 6, paddingHorizontal: 9, paddingTop: 7, paddingBottom: 8 }}>
+                    <View style={[s.row, { alignItems: "center" }]}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.ink, marginRight: 5 }} />
+                      <Text style={{ fontWeight: 600, flex: 1 }}>{r.label}</Text>
+                      <Text style={{ fontFamily: "Bricolage", fontWeight: 700, fontSize: 12 }}>{named(r)}</Text>
+                    </View>
+                    <View style={{ height: 2.5, borderRadius: 1.25, backgroundColor: t.track, marginTop: 4 }}>
+                      <View style={{ width: `${(named(r) / maxNamed) * 100}%`, height: 2.5, borderRadius: 1.25, backgroundColor: t.ink }} />
+                    </View>
+                    {lowStarRead > 0 && (
+                      <Text style={[s.small, { marginTop: 3, color: C.ink2 }]}>
+                        {r.count} + {r.lowStar?.count ?? 0} düşük puanlı yorumda
+                      </Text>
+                    )}
+                    {r.quotes.slice(0, wide ? 3 : 2).map((q, j) => (
+                      <Text key={j} style={{ marginTop: 4, fontSize: 8.5 }}>
+                        “{q.quote}”{" "}
+                        <Link src={q.url} style={[s.link, { fontSize: 7.5 }]}>
+                          {q.site}
+                        </Link>
+                      </Text>
+                    ))}
                   </View>
-                ))}
-              </View>
-            ))}
+                );
+              })}
+            </View>
+            {reasons.length > 0 && quiet.length > 0 && (
+              <Text style={[s.small, { marginTop: 6 }]}>Hiçbir yorumda geçmeyen: {quiet.map((r) => r.label).join(", ")}.</Text>
+            )}
           </View>
         )}
 
