@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Kit, StepId } from "@/lib/kit";
 import { marketView, stepPhase } from "@/lib/view";
+import { AgentTable } from "./parts/agent-table";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
@@ -90,6 +91,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
         </div>
       </main>
+      <AgentTable kit={kit} now={now} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
     </div>
   );
