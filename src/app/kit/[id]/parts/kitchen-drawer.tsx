@@ -8,7 +8,7 @@ import { fmtInt, host, secs } from "./format";
 
 const KEY = "pisti:mutfak-open";
 const TOOL_COLOR: Record<ToolCall["tool"], string> = { "Scrape.do": "#7fc4a0", Wiro: "#e3a76f", fal: "#86ade0" };
-const ROLE: Record<SourceTrail["role"], string> = { input: "Sizin sayfanız", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevap" };
+const ROLE: Record<SourceTrail["role"], string> = { input: "Sizin sayfanız", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevap", reviews: "Yorumlar" };
 const TABS = [
   { key: "steps", label: "Adımlar" },
   { key: "calls", label: "Çağrılar" },

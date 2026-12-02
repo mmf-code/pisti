@@ -35,6 +35,8 @@ export type CorpusItem = {
   site: string;
   url: string;
   step: "source" | "sources";
+  seller?: string;
+  rating?: number;
 };
 
 export type ReasonId = "iade" | "ariza" | "beklenti" | "olcu" | "kargo" | "fiyat";
@@ -70,7 +72,7 @@ export type MediaJob = {
 export type SourceTrail = {
   url: string;
   site: string;
-  role: "input" | "search" | "product" | "aggregator" | "qa";
+  role: "input" | "search" | "product" | "aggregator" | "qa" | "reviews";
   ok: boolean;
   ms: number;
   note?: string;

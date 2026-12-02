@@ -150,7 +150,7 @@ function VoiceBlock({ title, color, items }: { title: string; color: string; ite
   );
 }
 
-const ROLE: Record<SourceTrail["role"], string> = { input: "Sizin sayfanız", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevaplar" };
+const ROLE: Record<SourceTrail["role"], string> = { input: "Sizin sayfanız", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevaplar", reviews: "Yorumlar" };
 
 function shortUrl(u: string, max = 70) {
   try {
