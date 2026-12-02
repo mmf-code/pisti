@@ -24,6 +24,8 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
     );
   }
   const cur = s.reasons.find((r) => r.id === pick) ?? s.reasons[0];
+  const ranked = [...s.reasons].sort((a, b) => b.count - a.count);
+  const max = Math.max(1, ...s.reasons.map((r) => r.count));
   return (
     <section aria-labelledby="signals-title" className="flex-none rounded-[14px] border border-rule bg-sheet">
       <div className="flex items-center gap-x-3 border-b border-rule px-4 py-2 sm:px-5">
@@ -35,28 +37,40 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
           {s.reviewCount} yorumda sayıldı
         </span>
       </div>
-      <div className="px-4 py-2.5 sm:px-5">
-        <div role="group" aria-label="Nedenler" className="flex flex-wrap gap-1.5">
-          {s.reasons.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              aria-pressed={r.id === cur.id}
-              onClick={() => setPick(r.id)}
-              className={`btn h-[30px] min-h-0 gap-1.5 px-2.5 text-[0.8rem] ${
-                r.id === cur.id ? "bg-ink text-sheet" : "border border-rule bg-sheet text-ink hover:border-ink-2"
-              } ${r.count === 0 && r.id !== cur.id ? "text-ink-3" : ""}`}
-            >
-              <Icon name={REASON_ICON[r.id] ?? "dot"} className="h-[15px] w-[15px]" />
-              {r.label}
-              <span className="num font-medium opacity-80">{r.count}</span>
-            </button>
-          ))}
+      <div className="grid gap-x-5 gap-y-3 px-4 py-3 sm:grid-cols-[minmax(200px,250px)_minmax(0,1fr)] sm:px-5">
+        <div role="group" aria-label="Nedenler" className="grid grid-cols-2 gap-x-3 gap-y-0.5 self-start sm:grid-cols-1">
+          {ranked.map((r) => {
+            const on = r.id === cur.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setPick(r.id)}
+                className={`-mx-2 grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-[8px] px-2 py-1.5 text-left text-[0.84rem] transition-[background-color,box-shadow] duration-150 ${
+                  on ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : "hover:bg-paper"
+                } ${r.count === 0 ? "text-ink-3" : ""}`}
+              >
+                <Icon name={REASON_ICON[r.id] ?? "dot"} className={`h-4 w-4 ${r.count && on ? "text-complaint" : ""}`} />
+                <span className={`truncate ${on ? "font-semibold" : "font-medium"}`}>{r.label}</span>
+                <span className="num text-[0.8rem] font-semibold">{r.count}</span>
+                <span className="col-start-2 col-end-4 block h-[3px] overflow-hidden rounded-full bg-rule" aria-hidden>
+                  <span
+                    className={`block h-full rounded-full transition-[width] duration-300 ${on ? "bg-complaint" : "bg-ink-3"}`}
+                    style={{ width: `${(r.count / max) * 100}%` }}
+                  />
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <div aria-live="polite" className="mt-2 text-[0.84rem] leading-[1.5]">
-          <p className="font-semibold">{cur.phrase}</p>
+        <div aria-live="polite" className="min-w-0 border-rule text-[0.84rem] leading-[1.5] max-sm:border-t max-sm:pt-3 sm:border-l sm:pl-5">
+          <p className="flex items-center gap-1.5 font-semibold">
+            <Icon name={REASON_ICON[cur.id] ?? "dot"} className="h-4 w-4 text-complaint" />
+            {cur.phrase}
+          </p>
           {cur.quotes.length ? (
-            <ul className="mt-1 space-y-1">
+            <ul className="mt-2 space-y-1.5">
               {cur.quotes.map((q) => (
                 <li key={q.textId}>
                   <q className="mark">{q.quote}</q>{" "}
@@ -68,7 +82,7 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
               ))}
             </ul>
           ) : (
-            <p className="mt-0.5 text-ink-3">Bu nedeni anan yorum yok.</p>
+            <p className="mt-1 text-ink-3">Bu nedeni anan yorum yok.</p>
           )}
         </div>
       </div>
