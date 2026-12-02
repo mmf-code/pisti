@@ -3,7 +3,7 @@ import type { SiteMeta } from "./site-logos";
 
 type Call = ToolCall & { id?: string; state?: "running" };
 
-export type SourceState = "active" | "retrying" | "done" | "failed";
+export type SourceState = "active" | "retrying" | "done" | "failed" | "seen";
 
 export type SceneSource = {
   key: string;
@@ -15,6 +15,7 @@ export type SceneSource = {
   searching: boolean;
   ended: number;
   calls: ToolCall[];
+  via: string | null;
 };
 
 export type ToolId = "scrape" | "wiro" | "fal";
@@ -102,8 +103,13 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
       searching: inFlight.length ? inFlight.some((c) => SEARCH_PATH.test(c.target)) : Boolean(last && SEARCH_PATH.test(last.target)),
       ended: ended.length,
       calls: own,
+      via: null,
     };
   });
+  for (const s of seenOn(kit, siteOf)) {
+    if (sources.some((x) => x.key === s.key)) continue;
+    sources.push({ ...s, state: "seen", searching: false, ended: 0, calls: bySite.get(s.viaKey)?.calls ?? [] });
+  }
 
   const reading = sources.filter((s) => s.state === "active" || s.state === "retrying");
   const runningSteps = live ? kit.steps.filter((s) => s.status === "running") : [];
@@ -171,7 +177,29 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
   };
 }
 
-export type ThreadSite = { key: string; name: string; host: string; logo: string | null; mono: string; ok: boolean; calls: ToolCall[] };
+type Seen = { key: string; name: string; host: string; logo: string | null; mono: string; via: string; viaKey: string };
+
+function seenOn(kit: Kit, siteOf: (host: string) => SiteMeta): Seen[] {
+  const out = new Map<string, Seen>();
+  for (const o of kit.offers ?? []) {
+    if (o.isSource) continue;
+    const market = siteOf(o.site.split("/")[0].trim());
+    const page = siteOf(hostOf(o.url));
+    if (market.key === page.key || out.has(market.key)) continue;
+    out.set(market.key, {
+      key: market.key,
+      name: market.name,
+      host: market.key.includes(".") ? market.key : "",
+      logo: market.logo,
+      mono: market.mono,
+      via: page.name,
+      viaKey: page.key,
+    });
+  }
+  return [...out.values()];
+}
+
+export type ThreadSite = { key: string; name: string; host: string; logo: string | null; mono: string; ok: boolean; calls: ToolCall[]; via?: string };
 
 export type ThreadEntry = {
   step: StepId;
@@ -179,6 +207,7 @@ export type ThreadEntry = {
   text: string;
   note: string | null;
   sites: ThreadSite[];
+  seen: ThreadSite[];
   calls: ToolCall[];
   count: Record<ToolCall["tool"], number>;
   ms: number | null;
@@ -202,11 +231,11 @@ export function threadOf(kit: Kit, siteOf: (host: string) => SiteMeta): ThreadEn
     const s = kit.steps[i];
     return s.endedAt ?? s.startedAt ?? Number.POSITIVE_INFINITY;
   };
-  return kit.steps
+  const entries = kit.steps
     .map((s, i) => ({ s, i }))
     .filter(({ s }) => s.status === "done" || s.status === "failed" || s.status === "skipped")
     .sort((a, b) => order(a.i) - order(b.i) || a.i - b.i)
-    .map(({ s }) => {
+    .map(({ s }): ThreadEntry => {
       const own = calls.filter((c) => c.step === s.id);
       const sites = new Map<string, ThreadSite>();
       for (const c of own) {
@@ -226,6 +255,7 @@ export function threadOf(kit: Kit, siteOf: (host: string) => SiteMeta): ThreadEn
         text: status === "skipped" ? `Bu adımı atladım: ${s.label}` : said ? said[status] : s.label,
         note: s.note ?? null,
         sites: [...sites.values()],
+        seen: [],
         calls: own,
         count: {
           "Scrape.do": own.filter((c) => c.tool === "Scrape.do").length,
@@ -235,4 +265,12 @@ export function threadOf(kit: Kit, siteOf: (host: string) => SiteMeta): ThreadEn
         ms: s.startedAt != null && s.endedAt != null ? s.endedAt - s.startedAt : null,
       };
     });
+  const opened = new Set(entries.flatMap((m) => m.sites.map((x) => x.key)));
+  for (const s of seenOn(kit, siteOf)) {
+    if (opened.has(s.key)) continue;
+    const home = entries.findLast((m) => m.sites.some((x) => x.key === s.viaKey));
+    const page = home?.sites.find((x) => x.key === s.viaKey);
+    if (home && page) home.seen.push({ key: s.key, name: s.name, host: s.host, logo: s.logo, mono: s.mono, ok: true, calls: page.calls, via: s.via });
+  }
+  return entries;
 }

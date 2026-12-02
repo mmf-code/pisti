@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import type { Scene, ThreadEntry } from "@/lib/agent-scene";
+import type { Scene, ThreadEntry, ThreadSite } from "@/lib/agent-scene";
 import type { Kit } from "@/lib/kit";
 import { AgentFace } from "./agent-face";
 import { CallList } from "./agent-table";
@@ -48,7 +48,7 @@ function Message({ m, open, live, onToggle }: { m: ThreadEntry; open: string | n
   const mark = m.status === "done" ? "bg-marker" : m.status === "failed" ? "bg-complaint" : "bg-rule-strong";
   const shown = m.sites.slice(0, MAX_SITES);
   const tools = (["Scrape.do", "Wiro", "fal"] as const).filter((t) => m.count[t] > 0).map((t) => `${t} ${m.count[t]}`);
-  const site = open ? m.sites.find((s) => s.key === open) : undefined;
+  const site = open ? [...m.sites, ...m.seen].find((s) => s.key === open) : undefined;
   const expanded = open !== undefined;
 
   return (
@@ -63,21 +63,7 @@ function Message({ m, open, live, onToggle }: { m: ThreadEntry; open: string | n
         {(shown.length > 0 || tools.length > 0) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {shown.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => onToggle(s.key)}
-                aria-pressed={open === s.key}
-                aria-label={`${s.name}: ${s.ok ? "okundu" : "okunamadı"}. ${s.calls.length} çağrı`}
-                title={s.name}
-                className={`relative grid h-[30px] w-[24px] place-items-center rounded-[5px] border bg-white transition-[translate,scale,border-color] duration-150 ease-[var(--ease-out)] hover:-translate-y-0.5 active:scale-[0.96] ${
-                  open === s.key ? "border-ink shadow-[0_5px_10px_-7px_rgb(23_32_27/0.7)]" : s.ok ? "border-rule-strong" : "border-complaint"
-                }`}
-              >
-                <span className={s.ok ? "" : "opacity-45 grayscale"}>
-                  <BrandLogo key={s.host} host={s.host} local={s.logo} mono={s.mono} size={16} />
-                </span>
-              </button>
+              <SiteChip key={s.key} site={s} picked={open === s.key} onPick={() => onToggle(s.key)} />
             ))}
             {m.sites.length > shown.length && <span className="font-mono text-[0.7rem] text-ink-3">+{m.sites.length - shown.length}</span>}
             {tools.length > 0 && (
@@ -94,6 +80,16 @@ function Message({ m, open, live, onToggle }: { m: ThreadEntry; open: string | n
           </div>
         )}
 
+        {m.seen.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 text-[0.74rem] text-ink-2">{m.seen[0].via} sayfasında gördüklerim:</span>
+            {m.seen.slice(0, MAX_SITES).map((s) => (
+              <SiteChip key={s.key} site={s} picked={open === s.key} onPick={() => onToggle(s.key)} />
+            ))}
+            {m.seen.length > MAX_SITES && <span className="font-mono text-[0.7rem] text-ink-3">+{m.seen.length - MAX_SITES}</span>}
+          </div>
+        )}
+
         <AnimatePresence initial={false}>
           {expanded && (
             <motion.div
@@ -104,12 +100,36 @@ function Message({ m, open, live, onToggle }: { m: ThreadEntry; open: string | n
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={{ duration: 0.2, ease: EASE }}
             >
-              <CallList title={site ? site.name : "Bu adımın çağrıları"} calls={site ? site.calls : m.calls} live={live} onClose={() => onToggle(open ?? null)} />
+              <CallList
+                title={site ? (site.via ? `${site.name}, ${site.via} sayfasından` : site.name) : "Bu adımın çağrıları"}
+                calls={site ? site.calls : m.calls}
+                live={live}
+                onClose={() => onToggle(open ?? null)}
+              />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </li>
+  );
+}
+
+function SiteChip({ site: s, picked, onPick }: { site: ThreadSite; picked: boolean; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={picked}
+      aria-label={s.via ? `${s.name}: ${s.via} sayfasında görüldü, ajan açmadı` : `${s.name}: ${s.ok ? "okundu" : "okunamadı"}. ${s.calls.length} çağrı`}
+      title={s.via ? `${s.name} (${s.via} sayfasında görüldü)` : s.name}
+      className={`relative grid h-[30px] w-[24px] place-items-center rounded-[5px] border bg-white transition-[translate,scale,border-color] duration-150 ease-[var(--ease-out)] hover:-translate-y-0.5 active:scale-[0.96] ${
+        picked ? "border-ink shadow-[0_5px_10px_-7px_rgb(23_32_27/0.7)]" : s.via ? "border-dashed border-rule-strong" : s.ok ? "border-rule-strong" : "border-complaint"
+      }`}
+    >
+      <span className={s.ok ? "" : "opacity-45 grayscale"}>
+        <BrandLogo key={s.host} host={s.host || null} local={s.logo} mono={s.mono} size={16} />
+      </span>
+    </button>
   );
 }
 
@@ -142,6 +162,8 @@ function Summary({ kit, scene, now }: { kit: Kit; scene: Scene; now: number }) {
   const gazeY = useMotionValue(0);
   const calls = (kit.calls ?? []).filter((c) => c.state !== "running").length;
   const failed = kit.status === "failed";
+  const opened = scene.sources.filter((s) => s.state !== "seen").length;
+  const seen = scene.sources.filter((s) => s.state === "seen");
   return (
     <li className="arrive flex items-center gap-2">
       <span className="-ml-1 flex-none">
@@ -156,7 +178,8 @@ function Summary({ kit, scene, now }: { kit: Kit; scene: Scene; now: number }) {
           <>
             <b className="font-semibold">Kit hazır.</b>{" "}
             <span className="text-ink-2">
-              {secs(totalMs(kit, now))} sürdü. {scene.sources.length} siteye baktım, {calls} çağrı yaptım.
+              {secs(totalMs(kit, now))} sürdü. {opened} siteyi açtım, {calls} çağrı yaptım.
+              {seen.length > 0 && ` ${seen.length} pazar yerini de ${seen[0].via} sayfasında gördüm.`}
             </span>
           </>
         )}

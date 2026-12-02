@@ -61,6 +61,11 @@ const SCRIPT: Event[] = [
   [11.2, begin("p4", "n11.com/urun/arzum-okka-minio-123")],
   [12.0, (k, ms) => { step(k, "image", "done", ms); k.media.image = { ...k.media.image, status: "done", url: SCENE_IMAGE, endedAt: ms }; step(k, "video", "running", ms); k.media.video = { status: "running", startedAt: ms, requestId: "fx-video", statusUrl: "fx", responseUrl: "fx", model: "minimax/h3-max/image-to-video" }; }],
   [12.3, end("p1", 1200)],
+  [12.4, (k) => {
+    const page = "https://www.akakce.com/turk-kahvesi-makinesi/en-ucuz-arzum-okka-minio-fiyati,1.html";
+    const via = { url: page, seller: "Akakçe üzerinden", inStock: true, isSource: false };
+    k.offers.push({ ...via, site: "A101", price: 2249 }, { ...via, site: "idefix/OrnekShop", price: 2499 }, { ...via, site: "Pazarama/ornekshop", price: 2519 }, { ...via, site: "Pttavm/ORNEKAVM", price: 2520 });
+  }],
   [12.8, end("p2", 1700)],
   [13.2, end("p3", 2000, false, "HTTP 403, 1 kredi, içerik yok")],
   [13.6, end("p4", 2400)],

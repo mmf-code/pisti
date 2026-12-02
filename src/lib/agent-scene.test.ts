@@ -148,3 +148,64 @@ test("a thread entry lists the sites of its step once, with how the last call we
   assert.deepEqual(discover.count, { "Scrape.do": 4, Wiro: 1, fal: 0 });
   assert.equal(discover.ms, 7_000);
 });
+
+function kitWithAkakce(): Kit {
+  const kit = kitWith(
+    [
+      { step: "source", target: "hepsiburada.com/stanley-pm-HBC00006Q7YW3" },
+      { step: "source", target: "x.hepsiburada.com/yorumlar" },
+      { step: "sources", target: "x.trendyol.com/yorumlar" },
+      { step: "sources", target: "trendyol.com/stanley/classic-p-355252165" },
+      { step: "sources", target: "akakce.com/termos/en-ucuz-stanley-classic-fiyati,76545609.html" },
+    ],
+    [],
+  );
+  kit.status = "done";
+  for (const s of kit.steps) if (s.id === "source" || s.id === "sources") Object.assign(s, { status: "done", startedAt: T0, endedAt: s.id === "source" ? T0 + 1 : T0 + 2 });
+  const akakce = "https://www.akakce.com/termos/en-ucuz-stanley-classic-fiyati,76545609.html";
+  kit.offers = [
+    { site: "Hepsiburada", url: "https://www.hepsiburada.com/stanley-pm-HBC00006Q7YW3", seller: null, price: 2649, inStock: true, isSource: true },
+    { site: "A101", url: akakce, seller: "Akakçe üzerinden", price: 2249, inStock: true, isSource: false },
+    { site: "idefix/OrnekShop", url: akakce, seller: "Akakçe üzerinden", price: 2499, inStock: true, isSource: false },
+    { site: "Hepsiburada/Ornek Trend Shop", url: akakce, seller: "Akakçe üzerinden", price: 2501, inStock: true, isSource: false },
+    { site: "Pttavm/ORNEKAVM", url: akakce, seller: "Akakçe üzerinden", price: 2520, inStock: true, isSource: false },
+    { site: "Pttavm/Ornek Teknoloji", url: akakce, seller: "Akakçe üzerinden", price: 2549, inStock: true, isSource: false },
+    { site: "Trendyol", url: "https://www.trendyol.com/stanley/classic-p-355252165", seller: null, price: 3632, inStock: true, isSource: false },
+  ];
+  return kit;
+}
+
+test("review and API hosts count as their shop, so each shop gets one card", () => {
+  const scene = sceneOf(kitWithAkakce(), T0 + 10_000);
+  const opened = scene.sources.filter((s) => s.state !== "seen");
+  assert.deepEqual(
+    opened.map((s) => [s.name, s.calls.length]),
+    [
+      ["Hepsiburada", 2],
+      ["Trendyol", 2],
+      ["Akakçe", 1],
+    ],
+  );
+});
+
+test("marketplaces listed on Akakçe join the table as seen, once each, not the ones already opened", () => {
+  const scene = sceneOf(kitWithAkakce(), T0 + 10_000);
+  const seen = scene.sources.filter((s) => s.state === "seen");
+  assert.deepEqual(
+    seen.map((s) => [s.name, s.via]),
+    [
+      ["A101", "Akakçe"],
+      ["idefix", "Akakçe"],
+      ["PttAVM", "Akakçe"],
+    ],
+  );
+  assert.equal(seen[0].calls[0].target, "akakce.com/termos/en-ucuz-stanley-classic-fiyati,76545609.html");
+});
+
+test("the chat names the seen marketplaces under the message that read the comparison page", () => {
+  const thread = threadOf(kitWithAkakce(), siteMeta);
+  const sources = thread.find((m) => m.step === "sources")!;
+  assert.deepEqual(sources.sites.map((s) => s.name), ["Trendyol", "Akakçe"]);
+  assert.deepEqual(sources.seen.map((s) => s.name), ["A101", "idefix", "PttAVM"]);
+  assert.equal(thread.find((m) => m.step === "source")!.seen.length, 0);
+});

@@ -125,7 +125,7 @@ export function AgentStage({ scene }: { scene: Scene }) {
             transition={{ duration: 0.2, ease: EASE }}
           >
             <CallList
-              title={pickedSource ? pickedSource.name : pickedTool!.name}
+              title={pickedSource ? (pickedSource.via ? `${pickedSource.name}, ${pickedSource.via} sayfasından` : pickedSource.name) : pickedTool!.name}
               calls={pickedSource ? pickedSource.calls : pickedTool!.calls}
               live={scene.live}
               onClose={() => setPicked(null)}
@@ -291,7 +291,9 @@ function SourceCard({
   }, [focused, x, y, gazeX, gazeY]);
 
   const tilt = busy ? 0 : index % 2 ? 5 : -5;
-  const label = `${source.name}: ${STATE_SAY[source.state]}. ${source.calls.length} çağrı`;
+  const label = source.via
+    ? `${source.name}: ${source.via} sayfasında görüldü, ajan açmadı`
+    : `${source.name}: ${STATE_SAY[source.state]}. ${source.calls.length} çağrı`;
 
   return (
     <>
@@ -318,7 +320,7 @@ function SourceCard({
         >
           <span
             className={`absolute inset-0 grid place-items-center rounded-[7px] border bg-white [backface-visibility:hidden] ${
-              busy || picked ? "border-ink shadow-[0_6px_14px_-8px_rgb(23_32_27/0.7)]" : "border-rule-strong"
+              busy || picked ? "border-ink shadow-[0_6px_14px_-8px_rgb(23_32_27/0.7)]" : source.state === "seen" ? "border-dashed border-rule-strong" : "border-rule-strong"
             }`}
           >
             <BrandLogo key={source.host} host={source.host} local={source.logo} mono={source.mono} size={22} />
@@ -335,7 +337,7 @@ function SourceCard({
   );
 }
 
-const STATE_SAY: Record<SceneSource["state"], string> = { active: "okunuyor", retrying: "yeniden deneniyor", done: "okundu", failed: "okunamadı" };
+const STATE_SAY: Record<SceneSource["state"], string> = { active: "okunuyor", retrying: "yeniden deneniyor", done: "okundu", failed: "okunamadı", seen: "görüldü" };
 
 function Rally({ x, y, mode, answerOnly = false }: { x: MotionValue<number>; y: MotionValue<number>; mode: "page" | "search" | "retry"; answerOnly?: boolean }) {
   const phase = useMotionValue(answerOnly ? 1 : 0);

@@ -95,24 +95,26 @@ function Verdict({ market, step, phase }: { market: MarketView | null; step: Ste
 }
 
 function ScanWall({ kit, phase }: { kit: Kit; phase: Phase }) {
-  const hosts: { host: string; ok: boolean }[] = [];
+  const hosts: { host: string; key: string; ok: boolean }[] = [];
   for (const c of kit.calls ?? []) {
     if (c.tool !== "Scrape.do" || c.state === "running") continue;
-    const h = c.target.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?]/)[0];
-    const prev = hosts.find((x) => x.host === h);
+    const h = c.target.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?…]/)[0];
+    if (!h.includes(".")) continue;
+    const key = siteMeta(h).key;
+    const prev = hosts.find((x) => x.key === key);
     if (prev) prev.ok ||= c.ok;
-    else hosts.push({ host: h, ok: c.ok });
+    else hosts.push({ host: h, key, ok: c.ok });
   }
   if (!hosts.length && phase !== "waiting") return null;
   return (
     <div className="mt-3 mb-1 min-h-[120px]">
       <ul className="flex flex-wrap gap-2">
         <AnimatePresence initial={false}>
-          {hosts.map(({ host, ok }) => {
+          {hosts.map(({ host, key, ok }) => {
             const m = siteMeta(host);
             return (
               <motion.li
-                key={host}
+                key={key}
                 initial={{ opacity: 0, y: 6, scale: 0.96 }}
                 animate={{ opacity: ok ? 1 : 0.55, y: 0, scale: 1 }}
                 transition={{ duration: 0.28, ease: EASE }}
