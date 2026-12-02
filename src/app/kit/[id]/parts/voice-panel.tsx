@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useRef } from "react";
 import type { Insight, Kit, Step } from "@/lib/kit";
+import { splitByAbout } from "@/lib/review-about";
 import { siteMeta } from "@/lib/site-logos";
 import { platformOf, type Phase } from "@/lib/view";
 import { fmtInt, type InsightRef } from "./format";
@@ -16,6 +17,8 @@ const COLS: { group: Group; title: string; icon: string; tone: string; bar: stri
   { group: "complaints", title: "Şikâyet", icon: "down", tone: "text-complaint", bar: "bg-complaint", unit: "yorum", empty: "Şikâyet çıkmadı.", emptyHere: "Bu siteden şikâyet çıkmadı." },
   { group: "questions", title: "Sorulan", icon: "ask", tone: "text-question", bar: "bg-question", unit: "kez", empty: "Soru çıkmadı.", emptyHere: "Bu siteden soru çıkmadı." },
 ];
+
+const sum = (list: { ins: Insight }[]) => list.reduce((n, { ins }) => n + ins.mentions, 0);
 
 const arrow = (
   <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden>
@@ -82,8 +85,11 @@ export function VoicePanel({
       {v ? (
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-3">
           {COLS.map((c) => {
-            const all = v[c.group].map((ins, index) => ({ ins, index }));
-            const shown = selected ? all.filter(({ ins }) => fromSite(ins).length > 0) : all;
+            const split = splitByAbout(v[c.group]);
+            const keep = (list: typeof split.product) => (selected ? list.filter(({ ins }) => fromSite(ins).length > 0) : list);
+            const product = keep(split.product);
+            const seller = keep(split.seller);
+            const shown = [...product, ...seller];
             const max = Math.max(1, ...shown.map(({ ins }) => ins.mentions));
             return (
               <div key={c.group} className="scroll-quiet scroll-fade relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 min-[1100px]:pb-20 max-md:border-t md:[&+&]:border-l">
@@ -92,20 +98,39 @@ export function VoicePanel({
                     <Icon name={c.icon} className="h-[17px] w-[17px]" />
                     <span className="text-ink">{c.title}</span>
                   </h2>
+                  {seller.length > 0 && (
+                    <span className="num text-[0.72rem] whitespace-nowrap text-ink-3" title={`Ürünle ilgili konular ${sum(product)} ${c.unit}, satıcıyla ilgili konular ${sum(seller)} ${c.unit} geçiyor`}>
+                      ürün {fmtInt(sum(product))} · <span className="text-ink-2">satıcı {fmtInt(sum(seller))}</span>
+                    </span>
+                  )}
                 </div>
                 {shown.length ? (
-                  shown.map(({ ins, index }, n) => (
-                    <Fragment key={`${c.group}-${index}`}>
-                      {n > 0 && <hr className="my-0.5 border-rule" />}
-                      <Item
-                        ins={ins}
-                        col={c}
-                        max={max}
-                        quotes={selected ? fromSite(ins) : ins.evidence}
-                        lit={highlight?.group === c.group && highlight.index === index}
-                      />
-                    </Fragment>
-                  ))
+                  <>
+                    {product.map(({ ins, index }, n) => (
+                      <Fragment key={`${c.group}-${index}`}>
+                        {n > 0 && <hr className="my-0.5 border-rule" />}
+                        <Item ins={ins} col={c} max={max} quotes={selected ? fromSite(ins) : ins.evidence} lit={highlight?.group === c.group && highlight.index === index} />
+                      </Fragment>
+                    ))}
+                    {seller.length > 0 && (
+                      <div className="mt-3 rounded-[10px] bg-paper/80 px-2 pt-2 pb-0.5 -mx-2">
+                        <p
+                          className="flex items-center gap-1.5 text-[0.74rem] font-semibold text-ink-2"
+                          title="Ürünün kendisiyle değil, onu satan mağazanın kargo, paketleme, fatura ve destek işleriyle ilgili yorumlar"
+                        >
+                          <Icon name="store" className="h-[15px] w-[15px]" />
+                          Satıcıyla ilgili
+                          <span className="font-normal text-ink-3">ürünle değil</span>
+                        </p>
+                        {seller.map(({ ins, index }, n) => (
+                          <Fragment key={`${c.group}-${index}`}>
+                            {n > 0 && <hr className="my-0.5 border-rule" />}
+                            <Item ins={ins} col={c} max={max} quotes={selected ? fromSite(ins) : ins.evidence} lit={highlight?.group === c.group && highlight.index === index} muted />
+                          </Fragment>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <p className="mt-1.5 text-[0.82rem] text-ink-3">{selected ? c.emptyHere : c.empty}</p>
                 )}
@@ -139,12 +164,14 @@ function Item({
   max,
   quotes,
   lit,
+  muted = false,
 }: {
   ins: Insight;
   col: (typeof COLS)[number];
   max: number;
   quotes: Insight["evidence"];
   lit: boolean;
+  muted?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -166,7 +193,7 @@ function Item({
         lit ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : ""
       }`}
     >
-      <span className={`row-span-4 mt-[1px] ${col.tone}`}>
+      <span className={`row-span-4 mt-[1px] ${muted ? "text-ink-3" : col.tone}`}>
         <Icon name={iconFor(ins.title)} className="h-5 w-5" />
       </span>
       <p className="flex justify-between gap-2 text-[0.9rem] font-semibold">
@@ -178,7 +205,7 @@ function Item({
       {col.group !== "questions" && (
         <span className="mt-1.5 mb-1.5 block h-[3px] overflow-hidden rounded-full bg-rule" aria-hidden>
           <motion.span
-            className={`block h-full origin-left rounded-full ${col.bar}`}
+            className={`block h-full origin-left rounded-full ${muted ? "bg-ink-3" : col.bar}`}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: ins.mentions / max }}
             transition={{ duration: 0.4, ease: EASE }}
