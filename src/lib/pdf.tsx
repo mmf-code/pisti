@@ -283,6 +283,14 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
             )}
             <View style={{ flex: 1 }}>
               <Text>Görsel, ürünün gerçek fotoğrafından fal ile üretildi. Ürünün şekli, rengi ve yazıları korunacak şekilde istendi.</Text>
+              {kit.scene?.evidence[0] ? (
+                <>
+                  <Text style={{ marginTop: 6 }}>Sahne müşteri yorumundan seçildi: {kit.scene.summary}.</Text>
+                  <Link src={kit.scene.evidence[0].sourceUrl} style={[s.link, { marginTop: 2 }]}>
+                    “{kit.scene.evidence[0].quote}”
+                  </Link>
+                </>
+              ) : null}
               {kit.media.video.url ? (
                 <>
                   <Text style={{ marginTop: 10, fontWeight: 600 }}>5 saniyelik video</Text>
