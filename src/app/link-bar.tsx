@@ -84,7 +84,17 @@ function score(q: string, name: string) {
 }
 const looksLikeUrl = (q: string) => /^https?:\/\//i.test(q) || /\.(com|tr|net)(\/|$)/i.test(q);
 
-export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; initial?: string }) {
+export function LinkBar({
+  variant,
+  initial = "",
+  onValueChange,
+  beforeStart,
+}: {
+  variant: "hero" | "bar";
+  initial?: string;
+  onValueChange?: (value: string) => void;
+  beforeStart?: (url: string) => Promise<boolean>;
+}) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -108,10 +118,18 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
     return () => document.removeEventListener("pointerdown", close);
   }, [picks]);
 
+  useEffect(() => {
+    onValueChange?.(value);
+  }, [value, onValueChange]);
+
   async function start(url: string) {
     setBusy(true);
     setError(null);
     setPicks(null);
+    if (beforeStart && !(await beforeStart(url))) {
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch("/api/kits", {
         method: "POST",
