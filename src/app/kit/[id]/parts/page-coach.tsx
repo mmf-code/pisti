@@ -88,7 +88,7 @@ export function PageCoach({
   fixes: PageFixes | undefined;
   phase: Phase | undefined;
   askBlocked: string | null;
-  onAsk: (question: string) => void;
+  onAsk?: (question: string) => void;
   onHover: (r: InsightRef | null) => void;
 }) {
   const [done, toggle] = useDone(kit.id);
@@ -133,16 +133,18 @@ export function PageCoach({
           </div>
           <p className="mt-0.5 max-w-[62ch] text-[0.86rem] leading-[1.45] text-ink-2">{intro}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={Boolean(askBlocked)}
-              onClick={() => onAsk(COACH_QUESTION)}
-              className="btn btn-ink h-8 min-h-0 px-3 text-[0.82rem]"
-            >
-              Koça sor: nereden başlamalı?
-            </button>
+            {onAsk && (
+              <button
+                type="button"
+                disabled={Boolean(askBlocked)}
+                onClick={() => onAsk(COACH_QUESTION)}
+                className="btn btn-ink h-8 min-h-0 px-3 text-[0.82rem]"
+              >
+                Ajana sor: nereden başlamalı?
+              </button>
+            )}
             {items.length > 1 && <CopyButton text={items.map(pasteText).join("\n\n")} label="Bütün satırları kopyala" className="h-8" />}
-            {askBlocked && <span className="text-[0.76rem] text-ink-3">{askBlocked}</span>}
+            {onAsk && askBlocked && <span className="text-[0.76rem] text-ink-3">{askBlocked}</span>}
           </div>
         </div>
       </div>
@@ -225,15 +227,17 @@ export function PageCoach({
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <CopyButton text={pasteText(f)} label="Satırı kopyala" />
-                        <button
-                          type="button"
-                          disabled={Boolean(askBlocked)}
-                          title={askBlocked ?? undefined}
-                          onClick={() => onAsk(whyQuestion(f))}
-                          className="h-7 shrink-0 rounded-[7px] border border-rule-strong bg-sheet px-2.5 text-[0.78rem] font-semibold text-ink-2 transition-colors duration-150 hover:border-ink-2 hover:text-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Neden bu? Koça sor
-                        </button>
+                        {onAsk && (
+                          <button
+                            type="button"
+                            disabled={Boolean(askBlocked)}
+                            title={askBlocked ?? undefined}
+                            onClick={() => onAsk(whyQuestion(f))}
+                            className="h-7 shrink-0 rounded-[7px] border border-rule-strong bg-sheet px-2.5 text-[0.78rem] font-semibold text-ink-2 transition-colors duration-150 hover:border-ink-2 hover:text-ink active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Neden bu? Ajana sor
+                          </button>
+                        )}
                       </div>
                     </>
                   )}

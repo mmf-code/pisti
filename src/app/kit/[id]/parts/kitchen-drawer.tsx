@@ -130,7 +130,7 @@ export function KitchenDrawer({ kit, live, now, open, onOpen }: { kit: Kit; live
                 </ul>
               )}
             </div>
-            <div id={`mutfak-panel-${tab}`} role="tabpanel" aria-labelledby={`mutfak-tab-${tab}`} className="scroll-quiet min-h-0 flex-1 overflow-auto">
+            <div id={`mutfak-panel-${tab}`} role="tabpanel" aria-labelledby={`mutfak-tab-${tab}`} className="scroll-quiet scroll-x-hint min-h-0 flex-1 overflow-auto">
               {tab === "steps" && <Waterfall kit={kit} live={live} now={now} />}
               {tab === "calls" && <Calls kit={kit} live={live} />}
               {tab === "sources" && <Sources kit={kit} live={live} />}

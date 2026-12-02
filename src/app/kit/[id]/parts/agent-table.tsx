@@ -141,6 +141,7 @@ export function AgentPuck({ id, scene, unread, hidden, onOpen }: { id?: string; 
   const reduced = useReducedMotionConfig() ?? false;
   const gazeX = useMotionValue(0);
   const gazeY = useMotionValue(0);
+  const away = useScrollAway();
   const say = scene.live ? scene.line : "Ajana sor";
   return (
     <AnimatePresence>
@@ -150,9 +151,10 @@ export function AgentPuck({ id, scene, unread, hidden, onOpen }: { id?: string; 
           type="button"
           onClick={onOpen}
           aria-label={`Pişti ajanı: ${scene.line}. Sohbeti aç${unread ? `. ${unread} yeni mesaj` : ""}`}
-          className="group fixed right-3 bottom-14 z-20 h-16 w-16 rounded-[16px] border border-ink bg-sheet shadow-[0_1px_0_rgb(23_32_27/0.06),0_18px_30px_-16px_rgb(23_32_27/0.5)] sm:right-4"
+          tabIndex={away ? -1 : undefined}
+          className={`group fixed right-3 bottom-14 z-20 h-16 w-16 rounded-[16px] border border-ink bg-sheet shadow-[0_1px_0_rgb(23_32_27/0.06),0_18px_30px_-16px_rgb(23_32_27/0.5)] sm:right-4 ${away ? "pointer-events-none" : ""}`}
           initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
+          animate={away ? { opacity: 0, scale: 0.94, y: reduced ? 0 : 24 } : { opacity: 1, scale: 1, y: 0 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
           whileHover={reduced ? undefined : { y: -2 }}
           whileTap={{ scale: 0.96 }}
@@ -177,6 +179,30 @@ export function AgentPuck({ id, scene, unread, hidden, onOpen }: { id?: string; 
       )}
     </AnimatePresence>
   );
+}
+
+function useScrollAway() {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const anchor = new WeakMap<Element, number>();
+    const onScroll = (e: Event) => {
+      const el = e.target === document ? document.scrollingElement : e.target;
+      if (!(el instanceof Element) || el.closest("dialog, [role=dialog], aside")) return;
+      const top = el.scrollTop;
+      const from = anchor.get(el);
+      if (from === undefined) {
+        anchor.set(el, top);
+        return;
+      }
+      if (Math.abs(top - from) < 8) return;
+      anchor.set(el, top);
+      const atEnd = top + el.clientHeight >= el.scrollHeight - 8;
+      setAway(top > from && !atEnd);
+    };
+    addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
+  return away;
 }
 
 const ORBIT_R = 25;

@@ -107,8 +107,8 @@ export function Workbench({ initial }: { initial: Kit }) {
 
   const market = useMemo(() => marketView(kit), [kit]);
   const answers = useMemo(() => caseAnswers(kit, live), [kit, live]);
-  const askBlocked =
-    kit.status === "running" ? "Tarama bitince koça sorabilirsiniz." : !kit.corpus ? "Bu kit ajandan önce hazırlandı. Koça sormak için linki yeniden taratın." : null;
+  const noAgent = kit.status !== "running" && !kit.corpus;
+  const askBlocked = kit.status === "running" ? "Tarama bitince ajana sorabilirsiniz." : null;
   const step = (id: StepId) => kit.steps.find((s) => s.id === id)!;
   const discover = step("discover");
   const marketStep = discover.status === "failed" ? discover : step("sources");
@@ -150,7 +150,7 @@ export function Workbench({ initial }: { initial: Kit }) {
               fixes={fixesOf(kit)}
               phase={kit.steps.some((s) => s.id === "fixes") ? phase("fixes") : undefined}
               askBlocked={askBlocked}
-              onAsk={askCoach}
+              onAsk={noAgent ? undefined : askCoach}
               onHover={setHighlight}
             />
           </div>
@@ -158,7 +158,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         </div>
         <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-16 min-[1100px]:[container-type:size]">
           <div id="soru-1" className={`flex-none ${zoneRing(1)}`}>
-            <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} planShown={planShown} onShowPlan={setPlanShown} />
+            <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={noAgent ? undefined : askAboutPrice} planShown={planShown} onShowPlan={setPlanShown} />
           </div>
           <div id="soru-2" className={`flex flex-none flex-col gap-4 ${zoneRing(2)}`}>
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
@@ -225,7 +225,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           </div>
         )}
       </PanelWindow>
-      <AgentPuck id={ASK_TOGGLE_ID} scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
+      <AgentPuck id={ASK_TOGGLE_ID} scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen || noAgent} onOpen={() => setAskOpen(true)} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
       <AskPanel ref={askRef} kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} seed={seed} />
     </div>

@@ -359,7 +359,7 @@ export function MarketChart({
                       type="button"
                       aria-pressed={pinned === r.key}
                       aria-label={`${r.isSource ? "Sizin sayfanız" : siteMeta(r.platform).name}${r.seller && !r.isSource ? `, ${r.seller}` : ""}, ${fmtTL(r.price!)}${r.inStock === false ? ", tükendi" : ""}`}
-                      className={`absolute rounded-[3px] border-[1.5px] ${cardTone(r, cheapest)} ${isActive ? "z-[5]" : r.isSource ? "z-[3]" : sameSeller ? "z-[2]" : ""} ${
+                      className={`absolute rounded-[3px] border-[1.5px] pointer-coarse:before:absolute pointer-coarse:before:-inset-x-[6px] pointer-coarse:before:-inset-y-[8px] ${cardTone(r, cheapest)} ${isActive ? "z-[5]" : r.isSource ? "z-[3]" : sameSeller ? "z-[2]" : ""} ${
                         isActive ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : sameSeller || (planOn && passed(r)) ? "shadow-[0_0_0_2.5px_var(--marker)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
                       } ${dim ? "opacity-25" : ""}`}
                       style={{ left: px - (cw + big) / 2, top: i * H + (H - ch - big) / 2, width: cw + big, height: ch + big }}
