@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tezgah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="logolar/siteler.js"></script>
+<style>
+:root{
+  --bg:#F2F0EB; --surface:#FFFFFF; --ink:#141518; --ink-2:#56595F; --ink-3:#8B8E94;
+  --line:#E3E0D9; --line-2:#CDC9C0;
+  --good:#1E7B4D; --shop:#B26B00; --out:#9A9DA3; --out-soft:#EEEDEA; --bad:#B3261E;
+  --r:14px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:#DCDAD3}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+
+/* Üst çubuk */
+.top{height:56px;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--ink);color:#fff}
+.brand{font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-size:17px}
+.url{flex:1;display:flex;gap:8px;max-width:640px;position:relative}
+.url input{flex:1;min-width:0;height:36px;border-radius:8px;border:1px solid #3A3C42;background:#222327;color:#fff;padding:0 12px;font:inherit}
+.url input::placeholder{color:#8B8E94}
+.btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn-light{background:#fff;color:var(--ink)}
+.btn-light:hover{background:#E9E7E2}
+.btn-line{background:transparent;border-color:#45474D;color:#fff}
+.btn-line:hover{border-color:#8B8E94}
+.btn-line[disabled]{opacity:.45;cursor:not-allowed}
+.prog{display:flex;align-items:center;gap:10px;min-width:210px}
+.segs{display:flex;gap:3px}
+.segs i{width:18px;height:6px;border-radius:2px;background:#3A3C42;transition:background .2s}
+.segs i.d{background:#7FC9A2}
+.segs i.r{background:linear-gradient(90deg,#fff var(--p,0%),#3A3C42 var(--p,0%))}
+.prog span{font-size:13px;color:#C4C6CB;white-space:nowrap}
+.spacer{flex:1}
+
+/* Ana ızgara */
+.app{display:grid;grid-template-columns:minmax(420px,41%) 1fr;gap:16px;padding:16px 16px 0;height:calc(100vh - 56px - 42px)}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+
+/* Medya */
+.media{position:relative;flex:1;min-height:280px;overflow:hidden;border-radius:var(--r);background:#E9E6DF;touch-action:pan-y;user-select:none}
+.slides{display:flex;height:100%;transition:transform .45s var(--ease)}
+.slide{flex:0 0 100%;height:100%;position:relative}
+.slide svg{width:100%;height:100%;display:block}
+.seg{position:absolute;left:14px;bottom:14px;display:flex;padding:3px;border-radius:10px;background:var(--ink)}
+.seg button{border:0;background:transparent;color:#C4C6CB;font-size:13px;font-weight:600;height:30px;padding:0 12px;border-radius:7px;white-space:nowrap}
+.seg button:hover{color:#fff}
+.seg button[aria-current="true"]{background:#fff;color:var(--ink)}
+.bigplay{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;box-shadow:0 8px 30px rgba(0,0,0,.28);transition:transform .2s var(--ease)}
+.bigplay:hover{transform:scale(1.06)}
+.bigplay[hidden]{display:none}
+.vwait{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,21,24,.55);color:#fff;font-weight:600}
+.vwait[hidden]{display:none}
+.vwait div{text-align:center}
+.vwait i{display:block;width:180px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}
+.vwait i b{display:block;height:100%;background:#fff;width:var(--p,0%);transition:width .5s}
+.vbar{position:absolute;left:14px;right:14px;top:14px;height:3px;border-radius:2px;background:rgba(255,255,255,.3);display:none}
+.vbar i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+.playing .vbar{display:block}
+.playing .scene{animation:kb 6s linear forwards}
+.playing .bigplay{display:none}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.14) translateX(-3%)}}
+
+/* Ürün metni */
+.copyable{position:relative;padding-right:84px}
+.cp{position:absolute;right:0;top:2px;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface);font-size:12px;font-weight:600;color:var(--ink-2);opacity:0;transition:opacity .15s}
+.copyable:hover .cp,.cp:focus-visible{opacity:1}
+.cp.ok{border-color:var(--good);color:var(--good);opacity:1}
+.ptitle{font-size:25px;line-height:1.2;letter-spacing:-.022em;font-weight:700;margin:0}
+.oldt{font-size:13px;color:var(--ink-3);margin:6px 0 0;display:flex;gap:12px;flex-wrap:wrap}
+.pdesc{font-size:15px;line-height:1.55;color:var(--ink-2);margin:0}
+.meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+.price{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.flag{font-size:13px;font-weight:600}
+.flag.bad{color:var(--bad)}
+.flag.shop{color:var(--shop)}
+.rate{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink-2)}
+.rate b{color:var(--ink)}
+.src{font-size:13px;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--line-2)}
+.src:hover{border-color:var(--ink-2)}
+
+/* Pazar: fiyat çizgisi ve site listesi */
+.market{flex:none;display:flex;flex-direction:column;padding:16px 20px 12px}
+.mhead{display:flex;justify-content:space-between;gap:20px;align-items:baseline}
+.verdict{font-size:18px;line-height:1.35;letter-spacing:-.01em;font-weight:500;margin:0;min-height:1.35em}
+.verdict b{font-weight:700}
+.scan{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.strip{position:relative;height:64px;margin:8px 0 2px}
+.track{position:absolute;left:0;right:0;top:26px;height:2px;margin-top:-1px;background:var(--line);border-radius:1px}
+.sd{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface);cursor:pointer;transition:transform .15s var(--ease),opacity .3s}
+.sd.out{background:var(--surface);box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px var(--surface)}
+.sd.me{box-shadow:0 0 0 2.5px var(--surface),0 0 0 4px var(--ink)}
+.sd.hl,.sd:hover{transform:translate(-50%,-50%) scale(1.45);z-index:3}
+.sd.dim{opacity:.25}
+.sd.sel{transform:translate(-50%,-50%) scale(1.45);z-index:3}
+.melbl{position:absolute;top:-2px;transform:translateX(-50%);font-size:11px;font-weight:700;background:var(--ink);color:#fff;padding:1px 7px;border-radius:5px;white-space:nowrap;pointer-events:none}
+.avgm{position:absolute;top:16px;height:22px;border-left:1.5px dashed var(--ink)}
+.slbl{position:absolute;top:46px;font-size:11px;color:var(--ink-3);white-space:nowrap}
+.slbl.avg{transform:translateX(-50%);color:var(--ink);font-weight:600}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.rows .row{order:var(--o)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto 70px;align-items:center;gap:10px;width:100%;padding:5px 6px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;border-radius:0}
+.row.first{border-top:0}
+.row:hover,.row.hl{background:var(--bg)}
+.row.sel{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:8px}
+.row.dim{opacity:.45}
+.rows.enter .row{animation:rin .35s var(--ease) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes rin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lg{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden}
+.lg img{width:68%;height:68%;object-fit:contain}
+.lg .mono,.wl .mono{font-size:10px;font-weight:700;color:var(--ink-2)}
+.nm{min-width:0}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--ink-3)}
+.nm b{font-size:14px;font-weight:600;color:var(--ink);margin-right:6px}
+.nm .st{font-weight:600}
+.row.me{background:var(--bg);border-radius:8px}
+.dl{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.dl.best{color:var(--good);font-weight:600}
+.dl.bad{color:var(--bad);font-weight:600}
+.pr{font-size:14px;font-weight:600;text-align:right;white-space:nowrap;line-height:1.25}
+.wall{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:120px}
+.wl{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;opacity:.3;transition:opacity .2s}
+.wl img{width:68%;height:68%;object-fit:contain}
+.wl.ping{opacity:1}
+.tip{position:absolute;z-index:10;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:8px 11px;min-width:140px;transform:translate(-50%,calc(-100% - 12px));opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip b{display:block;font-size:14px}
+.tip .pr{font-size:16px;font-weight:700;margin-top:2px;text-align:left}
+.tip .st{font-size:12px;font-weight:600}
+.tip .go{font-size:12px;color:#B9BBC1;margin-top:6px;padding-top:6px;border-top:1px solid #34363C}
+
+/* Ürün arama önerileri */
+.sugg{position:absolute;left:0;right:0;top:44px;z-index:30;background:var(--surface);color:var(--ink);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:6px;display:none}
+.sugg.on{display:block}
+.sugg p{margin:0;padding:8px 10px 6px;font-size:13px;color:var(--ink-3)}
+.sugg button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:8px}
+.sugg button:hover,.sugg button:focus-visible,.sugg button.act{background:var(--bg);outline:none}
+.sugg b{font-weight:600;font-size:14px}
+.sugg small{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.sugg mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+
+/* Müşteri sesi */
+.voice{flex:1;min-height:0;display:flex;flex-direction:column}
+.vgrid{display:grid;grid-template-columns:1fr 1fr 1fr;flex:1;min-height:0}
+.vstrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-2);min-height:48px}
+.vstrip b{color:var(--ink);font-size:14px}
+.vstrip img{width:22px;height:22px;border-radius:50%;object-fit:contain;border:1px solid var(--line);background:#fff;padding:2px}
+.vstrip .hint{margin-left:auto;color:var(--ink-3)}
+.vstrip .acts{margin-left:auto;display:flex;gap:8px}
+.chip{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.chip:hover{border-color:var(--ink-2)}
+.chip.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.dark:hover{background:#2B2D32}
+.empty{font-size:13px;color:var(--ink-3);margin:6px 0 0}
+.dot.dim{opacity:.3}
+.dot.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink);z-index:2}
+.vcol{padding:16px 18px;min-width:0}
+.vcol + .vcol{border-left:1px solid var(--line)}
+.vh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.vh h2{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:7px}
+.vh h2 svg{width:17px;height:17px}
+.vh small{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.item{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.item > :not(.ic){grid-column:2}
+.ic{grid-row:1 / span 3;width:20px;height:20px;margin-top:1px}
+.vh + .item{border-top:0;padding-top:6px}
+.irow{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.irow span:last-child{color:var(--ink-3);font-size:13px;font-weight:500;white-space:nowrap}
+.meter{height:3px;border-radius:2px;background:var(--out-soft);margin:6px 0 7px}
+.meter i{display:block;height:100%;border-radius:2px;width:0;transition:width .8s var(--ease)}
+.sum{font-size:13px;line-height:1.45;color:var(--ink-2);margin:0}
+.faq .irow{margin-bottom:4px}
+.vcol{overflow:auto}
+
+/* Kaynak çekmecesi */
+.sources{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line)}
+.sources summary{list-style:none;height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.sources summary::-webkit-details-marker{display:none}
+.sources summary b{color:var(--ink);font-weight:600}
+.sources summary svg{transition:transform .2s}
+.sources[open] summary svg{transform:rotate(180deg)}
+.sources table{width:100%;border-collapse:collapse;font-size:13px}
+.sources td,.sources th{padding:8px 16px;border-top:1px solid var(--line);text-align:left}
+.sources th{font-weight:500;color:var(--ink-3)}
+.sources a{text-underline-offset:3px}
+.sbody{max-height:40vh;overflow:auto}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Daha küçük ekranlar */
+@media (max-width:1100px), (max-height:720px){
+  .app{height:auto;grid-template-columns:minmax(0,1fr);padding-bottom:60px}
+  .media{flex:none;aspect-ratio:4/3;max-height:70vh}
+  .vgrid{grid-template-columns:1fr}
+  .vcol + .vcol{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:720px){
+  .top{height:auto;flex-wrap:wrap;padding:10px 12px;gap:10px}
+  .url{order:3;flex-basis:100%;max-width:none}
+  .prog{min-width:0}
+  .app{padding:12px 12px 60px}
+  .hide-s{display:none}
+  .ptitle{font-size:21px}
+  .copyable{padding-right:0}
+  .cp{position:static;opacity:1;margin-top:8px}
+  .brand{flex:1}
+  .prog{order:4;flex-basis:100%;justify-content:space-between}
+  .vstrip{padding:10px 14px}
+  .vstrip .hint{margin-left:0;flex-basis:100%}
+  .vstrip .acts{margin-left:0;flex-basis:100%}
+  .vcol{padding:14px}
+  .media{aspect-ratio:1/1}
+  .rows{grid-template-columns:minmax(0,1fr)}
+  .rows .row{order:0}
+  .row.first{border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .verdict{font-size:17px}
+  .mhead{flex-direction:column;gap:4px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-up" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M7 10.5V20H4v-9.5h3zm0 0 3.8-7c1.6 0 2.7 1.1 2.7 2.7V9.5h5a2 2 0 0 1 2 2.3l-1.2 6.5A2 2 0 0 1 17.3 20H7"/></g>
+    <g id="i-down" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M17 13.5V4h3v9.5h-3zm0 0-3.8 7c-1.6 0-2.7-1.1-2.7-2.7V14.5h-5a2 2 0 0 1-2-2.3l1.2-6.5A2 2 0 0 1 6.7 4H17"/></g>
+    <g id="i-ask" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M10 9.2a2 2 0 1 1 2.9 1.8c-.6.3-.9.7-.9 1.3M12 14.2h.01"/></g>
+    <g id="i-sound" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.5 7.5 0 0 1 0 10.4"/></g>
+    <g id="i-drop" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5s5.8 6.2 5.8 10.7a5.8 5.8 0 0 1-11.6 0C6.2 9.7 12 3.5 12 3.5z"/></g>
+    <g id="i-battery" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="8" width="15" height="8" rx="2"/><path d="M21 11v2M6.5 11v2M9.5 11v2"/></g>
+    <g id="i-bolt" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12z"/></g>
+    <g id="i-link" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1-1"/></g>
+    <g id="i-tag" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 12V4h8l9 9-8 8z"/><path d="M7.8 7.8h.01"/></g>
+    <g id="i-truck" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6.5h11V16H3zM14 10h3.8l3.2 3.2V16H14"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17.5" cy="17.5" r="1.6"/></g>
+    <g id="i-shield" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5 18.5 6v5.6c0 4.2-2.7 7.1-6.5 8.9-3.8-1.8-6.5-4.7-6.5-8.9V6z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/></g>
+    <g id="i-bag" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5.5 8.5h13L17.5 20h-11zM9 8.5V7a3 3 0 0 1 6 0v1.5"/></g>
+    <g id="i-box" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7.5 12 3.8l8.5 3.7v9L12 20.2l-8.5-3.7z"/><path d="m3.5 7.5 8.5 3.8 8.5-3.8M12 11.3v8.9"/></g>
+    <g id="i-app" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/></g>
+    <g id="i-store" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4.5 9h15l-1.2-4.5H5.7zM5.5 9v11h13V9M10 20v-5h4v5"/></g>
+    <g id="i-dot" fill="currentColor"><circle cx="12" cy="12" r="3"/></g>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">Tezgah</div>
+  <form class="url" id="form">
+    <input type="text" id="q" aria-label="Ürün linki ya da adı" autocomplete="off" value="https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html" placeholder="Ürün linki ya da adı">
+    <button class="btn btn-light" type="submit">Analiz et</button>
+    <div class="sugg" id="sugg" role="listbox"></div>
+  </form>
+  <div class="prog" title="Link okundu, fiyatlar çekildi, yorumlar okundu, metin yazıldı, görsel hazır, video">
+    <div class="segs" id="segs"><i></i><i></i><i></i><i></i><i></i><i id="vseg"></i></div>
+    <span id="ptxt">Hazır</span>
+  </div>
+  <div class="spacer hide-s"></div>
+  <button class="btn btn-line" id="pdf" disabled>PDF indir</button>
+</header>
+
+<main class="app">
+  <!-- SOL: görsel, video ve ürün metni -->
+  <div class="col">
+    <div class="media" id="media" aria-roledescription="galeri">
+      <div class="slides" id="slides">
+        <div class="slide" aria-label="Sitedeki fotoğraf">
+          <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="400" fill="#fff"/>
+            <ellipse cx="200" cy="352" rx="70" ry="10" fill="#000" opacity=".08"/>
+            <rect x="152" y="52" width="96" height="296" rx="48" fill="#232428"/>
+            <rect x="160" y="62" width="80" height="276" rx="40" fill="#2E3034"/>
+            <g fill="#3A3C42"><circle cx="200" cy="120" r="2"/><circle cx="200" cy="280" r="2"/></g>
+            <rect x="186" y="150" width="28" height="100" rx="6" fill="#E0322B"/>
+            <text x="200" y="207" fill="#fff" font-size="15" font-weight="700" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" transform="rotate(-90 200 200)">JBL</text>
+          </svg>
+        </div>
+        <div class="slide" aria-label="Üretilen görsel">
+          <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6B36B"/><stop offset=".55" stop-color="#E98B62"/><stop offset="1" stop-color="#6D4A57"/></linearGradient></defs>
+            <rect x="-200" width="800" height="400" fill="url(#sky)"/>
+            <circle cx="300" cy="190" r="34" fill="#FCD9A0" opacity=".9"/>
+            <path d="M-200 250 Q80 205 160 238 T320 228 T600 240 V400 H-200Z" fill="#3F3340"/>
+            <path d="M-200 268 Q100 240 200 262 T600 258 V400 H-200Z" fill="#2B2430"/>
+            <rect x="40" y="300" width="320" height="16" rx="3" fill="#8A5A3B"/>
+            <rect x="60" y="316" width="10" height="84" fill="#6E4630"/><rect x="330" y="316" width="10" height="84" fill="#6E4630"/>
+            <rect x="120" y="258" width="150" height="44" rx="22" fill="#1E1F22"/>
+            <rect x="170" y="270" width="50" height="20" rx="5" fill="#E0322B"/>
+            <text x="195" y="285" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" font-family="IBM Plex Sans,sans-serif">JBL</text>
+            <rect x="290" y="270" width="26" height="32" rx="4" fill="#E9E2D6"/>
+          </svg>
+        </div>
+        <div class="slide" id="vslide" aria-label="Video">
+          <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="scene" style="transform-origin:200px 200px">
+            <rect x="-200" width="800" height="400" fill="#4FA3C7"/>
+            <g fill="none" stroke="#9AD3EA" stroke-width="3" opacity=".7"><ellipse cx="120" cy="120" rx="60" ry="14"/><ellipse cx="290" cy="90" rx="44" ry="10"/><ellipse cx="250" cy="330" rx="70" ry="14"/></g>
+            <rect x="-200" y="0" width="800" height="70" fill="#E8DCC6"/>
+            <rect x="150" y="150" width="170" height="52" rx="26" fill="#1E1F22" transform="rotate(-12 235 176)"/>
+            <rect x="205" y="163" width="56" height="24" rx="6" fill="#E0322B" transform="rotate(-12 235 176)"/>
+            <g fill="#fff" opacity=".85"><circle cx="140" cy="150" r="4"/><circle cx="128" cy="170" r="3"/><circle cx="335" cy="150" r="4"/><circle cx="345" cy="172" r="3"/></g>
+          </g></svg>
+          <div class="vbar"><i id="vplay"></i></div>
+          <button class="bigplay" id="bigplay" aria-label="Videoyu oynat" hidden><svg width="26" height="26" viewBox="0 0 12 12"><path d="M3.5 1.5v9l7-4.5z" fill="#141518"/></svg></button>
+          <div class="vwait" id="vwait"><div><span id="vwtxt">Video hazırlanıyor</span><i><b id="vwbar"></b></i></div></div>
+        </div>
+      </div>
+      <div class="seg" id="seg" role="tablist" aria-label="Görseller">
+        <button aria-current="false">Sitedeki</button>
+        <button aria-current="true">Üretilen</button>
+        <button aria-current="false" id="vbtn">Video</button>
+      </div>
+    </div>
+
+    <div class="copyable">
+      <h1 class="ptitle" id="ttl">JBL Flip 6 Bluetooth Hoparlör, Suya Dayanıklı IP67, 12 Saat Pil, Siyah</h1>
+      <p class="oldt"><span>Sitede şu an: JBL FLIP6 BLUETOOTH HOPARLÖR-SİYAH</span><a class="src" href="https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html" target="_blank" rel="noopener">vatanbilgisayar.com</a></p>
+      <button class="cp" data-t="ttl">Kopyala</button>
+    </div>
+    <div class="copyable">
+      <p class="pdesc" id="dsc">Boyutuna göre yüksek ve net ses. Havuz kenarında, kampta ya da yağmurda rahatça kullan: IP67 ile suya ve toza dayanıklı. Tek şarjla 12 saate kadar çalar, PartyBoost ile ikinci bir JBL hoparlörle birlikte çalabilir.</p>
+      <button class="cp" data-t="dsc">Kopyala</button>
+    </div>
+    <div class="meta">
+      <span class="price">7.490 TL</span>
+      <span class="flag bad" id="pflag"></span>
+      <span class="flag shop">Yalnızca mağazada</span>
+      <span class="rate"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.2l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="#141518"/></svg><b>4,7</b> 1.188 yorum</span>
+    </div>
+  </div>
+
+  <!-- SAĞ: pazar ve müşteri sesi -->
+  <div class="col">
+    <section class="card market" aria-label="Pazar">
+      <div class="mhead"><p class="verdict" id="verdict"></p><span class="scan" id="scan"></span></div>
+      <div class="strip" id="strip"><div class="tip" id="tip"></div></div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section class="card voice" aria-label="Müşteri sesi">
+      <div class="vstrip" id="vstrip"></div>
+      <div class="vgrid">
+        <div class="vcol"><div class="vh"><h2 style="color:var(--good)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg><span style="color:var(--ink)">Övülen</span></h2><small id="hP"></small></div><div id="colP"></div></div>
+        <div class="vcol"><div class="vh"><h2 style="color:var(--bad)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg><span style="color:var(--ink)">Şikâyet</span></h2><small id="hC"></small></div><div id="colC"></div></div>
+        <div class="vcol faq"><div class="vh"><h2 style="color:var(--ink-2)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ask"/></svg><span style="color:var(--ink)">Sorulan</span></h2><small id="hQ"></small></div><div id="colQ"></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<details class="sources">
+  <summary><svg width="12" height="12" viewBox="0 0 12 12"><path d="m2 8 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Kaynaklar</b> <span id="srcsum"></span></summary>
+  <div class="sbody">
+    <table>
+      <tr><th>Sayfa</th><th>Buradan gelen</th><th>Saat</th></tr>
+      <tr><td><a href="https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html" target="_blank" rel="noopener">vatanbilgisayar.com</a></td><td>Ürün adı, fiyat, stok, sitedeki başlık ve fotoğraf</td><td>10:41</td></tr>
+      <tr><td><a href="https://www.akakce.com/bluetooth-hoparlor/en-ucuz-jbl-flip-6-fiyati,1667297890.html" target="_blank" rel="noopener">akakce.com</a></td><td>Satan sitelerin fiyatı ve stoku</td><td>10:42</td></tr>
+      <tr><td>Pazaryeri yorum sayfası</td><td>Yorumlar ve puan</td><td>10:42</td></tr>
+      <tr><td>Pazaryeri soru-cevap sayfası</td><td>Sık sorulan sorular</td><td>10:42</td></tr>
+    </table>
+  </div>
+</details>
+
+<script>
+/* ---------- Site kaydı: logolar/siteler.js (guncelle.py yazar) ---------- */
+const SITES=window.SITELER||{};
+const siteName=d=>SITES[d]?.ad||d.split(".")[0];
+
+/* ---------- Bu ürünün verisi (backend'den gelecek) ---------- */
+const offers=[
+  {domain:"hepsiburada.com",seller:"Luxury Audio",price:4491,stock:"in"},
+  {domain:"amazon.com.tr",seller:"Teknosa",price:4491,stock:"in"},
+  {domain:"pazarama.com",seller:"Teknosa",price:4606.53,stock:"in"},
+  {domain:"idefix.com",seller:"Rasyonel",price:4619.31,stock:"in"},
+  {domain:"n11.com",seller:"Teknosa",price:4630.27,stock:"in"},
+  {domain:"teknosa.com",seller:"Resmi mağaza",price:4719,stock:"in"},
+  {domain:"troyestore.com",seller:"Resmi mağaza",price:7490,stock:"out"},
+  {domain:"vatanbilgisayar.com",seller:"Analiz edilen ürün",price:7490,stock:"shop",me:true,url:"https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html"}
+];
+const siteUrl=d=>offers.find(o=>o.domain===d)?.url||"https://www."+d;
+
+/* Müşteri sesi: "all" bütün sitelerin özeti, diğerleri o sitenin yorumlarından (taslakta örnek) */
+const VOICE={
+  all:{count:1188,rate:"4,7",faqFrom:84,
+    praise:[["Ses gücü ve netlik",412,"Boyutuna göre yüksek ve net buluyorlar. Bahçe ve küçük bir parti için yettiğini söylüyorlar."],["Suya dayanıklılık",268,"Havuz kenarında ve duşta kullananlar, suya düşse bile sorun yaşamamış."],["Pil ömrü",231,"Tek şarjla bir günü rahat çıkarıyor. Kampta şarj etmeden kullanan çok."]],
+    complain:[["Düşük seste zayıf bas",64,"Ses kısıkken bas kayboluyor. Şikâyetlerin çoğu gece ve ev içi kullanımdan."],["Uzun şarj süresi",41,"Tam dolması 2,5 saati buluyor. Hızlı şarj bekleyenler memnun değil."],["İlk eşleme sorunu",22,"İkinci hoparlörle eşleme birkaç deneme istiyor. Uygulama güncellenince düzeliyor."]],
+    faq:[["Havuzda kullanılır mı?",38,"Evet. IP67 ile 1 metre suda 30 dakikaya kadar dayanıyor. Alıcılar havuz kenarında sorun yaşamamış."],["İki hoparlör birlikte çalar mı?",27,"Evet, PartyBoost destekli JBL hoparlörlerle. Eski Flip 4 ile eşlenmiyor."],["Kutudan adaptör çıkıyor mu?",19,"Hayır, kutuda yalnızca USB-C kablo var. Telefon adaptörü işini görüyor."]]},
+  "hepsiburada.com":{count:612,rate:"4,8",faqFrom:46,
+    praise:[["Ses gücü ve netlik",221,"En çok sesin netliği övülüyor. Bas, boyutuna göre güçlü bulunmuş."],["Pil ömrü",132,"Günlük kullanımda iki üç günde bir şarj ettiklerini yazıyorlar."],["Paketleme ve kargo",87,"Ürünün sağlam paketle ve hızlı geldiğini söyleyen çok."]],
+    complain:[["Düşük seste zayıf bas",31,"Gece kısık seste dinleyenler basın kaybolduğunu yazıyor."],["Orijinallik endişesi",12,"Birkaç alıcı seri numarasını JBL sitesinde kontrol etmiş. Resmi satıcıyı öneriyorlar."]],
+    faq:[["Garanti resmi mi?",22,"Satıcıya göre değişiyor. Luxury Audio'nun ürünleri 2 yıl resmi distribütör garantili."],["Havuzda kullanılır mı?",14,"Evet, IP67. Alıcılar havuzda sorun yaşamamış."]]},
+  "amazon.com.tr":{count:389,rate:"4,7",faqFrom:23,
+    praise:[["Ses gücü ve netlik",142,"Fiyatına göre sesin dolgun olduğunu söylüyorlar."],["Suya dayanıklılık",98,"Duşta ve teknede kullananlar memnun."],["Taşıması kolay",61,"Askısıyla bisiklete ve çantaya takıp kullanıyorlar."]],
+    complain:[["Uzun şarj süresi",18,"Şarjın 2,5 saat sürmesinden şikâyet var."],["Uygulama bağlantısı",9,"JBL Portable uygulaması bazen hoparlörü görmüyor. Yeniden başlatınca düzeliyor."]],
+    faq:[["Kutudan adaptör çıkıyor mu?",11,"Hayır, yalnızca USB-C kablo var."]]},
+  "n11.com":{count:96,rate:"4,6",faqFrom:5,
+    praise:[["Ses gücü",44,"Sesin yüksek ve net olduğunu yazıyorlar."],["Pil ömrü",21,"Bir hafta sonu boyunca şarj gerekmemiş."]],
+    complain:[["Kargo süresi",7,"Bazı siparişler 4-5 günde gelmiş."]],
+    faq:[["Faturalı mı geliyor?",5,"Evet, satıcı Teknosa faturasıyla gönderiyor."]]},
+  "teknosa.com":{count:74,rate:"4,5",faqFrom:9,
+    praise:[["Ses gücü",31,"Sesin mağazada denendiği kadar iyi olduğunu söylüyorlar."],["Suya dayanıklılık",19,"Havuz ve deniz kenarında sorunsuz kullanılmış."]],
+    complain:[["Mağazadan teslim gecikmesi",6,"Mağazadan teslim seçenlerin bir kısmı ürünü geç almış."]],
+    faq:[["Mağazadan teslim alabilir miyim?",9,"Evet, stokta olan mağazalardan aynı gün teslim alınabiliyor."]]},
+  "pazarama.com":{count:12,rate:"4,4",faqFrom:0,
+    praise:[["Fiyat",7,"Alıcıların çoğu ürünü kampanyada uygun fiyata aldığını yazıyor."]],
+    complain:[["Kargo süresi",3,"Ürün 4-5 günde gelmiş."]],faq:[]},
+  "vatanbilgisayar.com":{count:5,rate:"4,6",faqFrom:0,
+    praise:[["Ses gücü",3,"Beş yorumun üçü sesin odayı rahat doldurduğunu söylüyor."],["Taşıması kolay",2,"Boyutu ve askısı sayesinde çantaya rahat girdiğini yazıyorlar."]],
+    complain:[["Fiyat",2,"İki alıcı aynı ürünü internette daha ucuza gördüğünü yazmış."]],faq:[]},
+  "idefix.com":{count:0,faqFrom:0,praise:[],complain:[],faq:[]},
+  "troyestore.com":{count:0,faqFrom:0,praise:[],complain:[],faq:[]}
+};
+const tl=n=>Math.round(n).toLocaleString("tr-TR")+" TL";
+const prices=offers.map(o=>o.price), lo=Math.min(...prices), hi=Math.max(...prices);
+const avg=prices.reduce((a,b)=>a+b,0)/prices.length;
+const me=offers.find(o=>o.me);
+const overAvg=Math.round((me.price-avg)/avg*100);
+const cheap=offers.filter(o=>o.price===lo).map(o=>siteName(o.domain)).join(" ve ");
+const nSites=Object.keys(SITES).length||offers.length;
+
+/* ---------- Pazar: fiyat çizgisi ve site listesi ---------- */
+const strip=document.getElementById("strip"), rowsEl=document.getElementById("rows"), tip=document.getElementById("tip");
+const stockTxt={in:"Stokta",shop:"Yalnızca mağazada",out:"Tükendi"};
+const stockCol={in:"#1E7B4D",shop:"#B26B00",out:"#9A9DA3"};
+const tipCol={in:"#7FC9A2",shop:"#F2B866",out:"#C4C6CB"};
+const sorted=[...offers].sort((p,q)=>p.price-q.price||(p.me?1:-1));
+let done=false, selSite=null, shown=false;
+
+function logoHTML(d){
+  const m=siteName(d).slice(0,2), s=SITES[d];
+  return s&&s.logo?`<img alt="" src="${s.logo}" data-m="${m}" onerror="fb(this)">`:`<span class="mono">${m}</span>`;
+}
+function fb(img){img.outerHTML=`<span class="mono">${img.dataset.m}</span>`}
+// Taranan bütün sitelerin soluk logoları
+function wall(){
+  shown=false; strip.querySelectorAll(":scope > :not(.tip)").forEach(e=>e.remove());
+  const all=[...new Set([...Object.keys(SITES),...offers.map(o=>o.domain)])];
+  rowsEl.className="wall"; rowsEl.innerHTML=all.map(d=>`<span class="wl">${logoHTML(d)}</span>`).join("");
+  return all;
+}
+const el=(cls,css,html)=>{const e=document.createElement("div");e.className=cls;if(css)e.style.cssText=css;if(html)e.innerHTML=html;strip.appendChild(e);return e};
+function drawStrip(animate){
+  strip.querySelectorAll(":scope > :not(.tip)").forEach(e=>e.remove());
+  const W=strip.clientWidth, pad=10, ty=26, span=(hi-lo)||1, x=p=>pad+(p-lo)/span*(W-2*pad);
+  el("track");
+  const ax=x(avg); el("avgm",`left:${ax}px`);
+  el("slbl avg",`left:${ax}px`,`Ortalama ${tl(avg)}`);
+  if(ax-pad>95)el("slbl",`left:0`,tl(lo));
+  if(W-pad-ax>95)el("slbl",`right:0`,tl(hi));
+  const placed=[];
+  [...sorted].sort((p,q)=>(q.me?1:0)-(p.me?1:0)).forEach((o,i)=>{
+    const px=x(o.price), sz=o.me?16:12; let y=ty;
+    while(y<ty+14&&placed.some(p=>Math.hypot(p.x-px,p.y-y)<(p.s+sz)/2+1))y+=7;
+    placed.push({x:px,y,s:sz});
+    const d=el("sd"+(o.stock==="out"?" out":"")+(o.me?" me":""),`left:${px}px;top:${y}px;width:${sz}px;height:${sz}px;--c:${stockCol[o.stock]}`);
+    d.dataset.d=o.domain; d.setAttribute("role","button"); d.setAttribute("aria-label",`${siteName(o.domain)}, ${tl(o.price)}`);
+    if(animate){d.style.opacity=0;setTimeout(()=>d.style.opacity="",i*60)}
+    d.onmouseenter=()=>{hl(o.domain,true);tip.innerHTML=`<b>${siteName(o.domain)}</b><div class="pr">${tl(o.price)}</div><div class="st" style="color:${tipCol[o.stock]}">${stockTxt[o.stock]}</div><div class="go">${selSite===o.domain?"Bütün sitelere dönmek için tıkla":"Bu sitenin yorumları için tıkla"}</div>`;
+      tip.style.left=Math.min(Math.max(px,80),W-80)+"px";tip.style.top=(y-sz/2)+"px";tip.classList.add("on")};
+    d.onmouseleave=()=>{hl(o.domain,false);tip.classList.remove("on")};
+    d.onclick=()=>{tip.classList.remove("on");selectSite(o.domain)};
+    if(o.me)el("melbl",`left:${Math.min(Math.max(px,30),W-30)}px`,"Bu ürün");
+  });
+  applySel();
+}
+function drawRows(animate){
+  const n=Math.ceil(sorted.length/2);
+  rowsEl.className="rows"+(animate?" enter":""); rowsEl.style.setProperty("--n",n);
+  rowsEl.innerHTML=sorted.map((o,i)=>{
+    const dp=Math.round((o.price-lo)/lo*100);
+    const dl=dp===0?`<span class="dl best">En ucuz</span>`:`<span class="dl${dp>=20?" bad":""}">+%${dp}</span>`;
+    const sub=o.stock!=="in"?`<span class="st" style="color:${stockCol[o.stock]}">${stockTxt[o.stock]}</span>`:o.me?"Bu ürün":o.seller;
+    return `<button class="row${o.me?" me":""}${i%n===0?" first":""}" data-d="${o.domain}" style="--i:${i};--o:${(i%n)*2+Math.floor(i/n)}"><span class="lg">${logoHTML(o.domain)}</span><span class="nm"><b>${siteName(o.domain)}</b>${sub}</span>${dl}<span class="pr">${tl(o.price)}</span></button>`}).join("");
+  rowsEl.querySelectorAll(".row").forEach(r=>{const d=r.dataset.d;
+    r.onclick=()=>selectSite(d); r.onmouseenter=()=>hl(d,true); r.onmouseleave=()=>hl(d,false);
+    r.setAttribute("aria-label",`${siteName(d)}: yorumlarını göster`)});
+  applySel();
+}
+function hl(d,on){document.querySelectorAll(`.row[data-d="${d}"],.sd[data-d="${d}"]`).forEach(e=>e.classList.toggle("hl",on))}
+function applySel(){document.querySelectorAll(".row,.sd").forEach(e=>{e.classList.toggle("sel",selSite===e.dataset.d);e.classList.toggle("dim",!!selSite&&selSite!==e.dataset.d)})}
+function layout(animate){drawStrip(animate);drawRows(animate);shown=true}
+new ResizeObserver(()=>{if(shown)drawStrip(false)}).observe(strip);
+
+/* ---------- Müşteri sesi ---------- */
+const fmt=n=>n.toLocaleString("tr-TR");
+const arrow=`<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+function col(id,items,emptyTxt){
+  const el=document.getElementById(id);
+  if(!items.length){el.innerHTML=`<p class="empty">${emptyTxt}</p>`;return}
+  const max=Math.max(...items.map(i=>i[1]));
+  const color=id==="colP"?"var(--good)":"var(--bad)", icol=id==="colP"?"var(--good)":id==="colC"?"var(--bad)":"var(--ink-2)";
+  const ic=n=>`<svg class="ic" viewBox="0 0 24 24" style="color:${icol}" aria-hidden="true"><use href="#i-${iconFor(n)}"/></svg>`;
+  el.innerHTML=items.map(([n,c,t])=>id==="colQ"
+    ?`<div class="item">${ic(n)}<div class="irow"><span>${n}</span><span>${c} kez</span></div><p class="sum">${t}</p></div>`
+    :`<div class="item">${ic(n)}<div class="irow"><span>${n}</span><span>${fmt(c)} yorum</span></div><div class="meter"><i data-w="${c/max*100}" style="background:${color}"></i></div><p class="sum">${t}</p></div>`).join("");
+}
+// Özellik adından ikon seçer
+function iconFor(n){const t=n.toLocaleLowerCase("tr-TR");
+  const map=[[/mağaza/,"store"],[/garanti|orijinal|fatura/,"shield"],[/uygulama/,"app"],[/paket/,"box"],[/kargo|teslim|gecik/,"truck"],[/fiyat/,"tag"],
+    [/eşle|birlikte/,"link"],[/şarj|adaptör/,"bolt"],[/pil/,"battery"],[/suya|su |havuz/,"drop"],[/ses|bas\b|bas /,"sound"],[/taşı/,"bag"]];
+  for(const [r,k] of map)if(r.test(t))return k; return "dot"}
+function growMeters(){document.querySelectorAll(".meter i").forEach(m=>m.style.width=m.dataset.w+"%")}
+function renderVoice(key){
+  const v=VOICE[key]||{count:0,faqFrom:0,praise:[],complain:[],faq:[]}, strip=document.getElementById("vstrip");
+  const site=key!=="all", none=!v.count;
+  strip.innerHTML=site
+    ?`${SITES[key]?.logo?`<img alt="" src="${SITES[key].logo}">`:""}<b>${siteName(key)}</b><span>${none?"Bu sitede yorum yok":`${fmt(v.count)} yorum, ${v.rate} puan`}</span>
+      <span class="acts"><a class="chip dark" href="${siteUrl(key)}" target="_blank" rel="noopener">Siteye git ${arrow}</a><button class="chip" id="vback">Bütün sitelere dön</button></span>`
+    :`<b>Bütün siteler</b><span>${fmt(v.count)} yorum, ${v.rate} puan</span><span class="hint">Bir sitenin yorumları için grafikte logosuna tıkla</span>`;
+  const back=document.getElementById("vback"); if(back)back.onclick=()=>selectSite(null);
+  document.getElementById("hP").textContent=document.getElementById("hC").textContent=none?"":`${fmt(v.count)} yorumdan`;
+  document.getElementById("hQ").textContent=v.faqFrom?`${v.faqFrom} soru ve yorumdan`:"";
+  col("colP",v.praise,none?"Bu sitede yorum yok.":"Övülen bir özellik çıkmadı.");
+  col("colC",v.complain,none?"Bu sitede yorum yok.":"Şikâyet çıkmadı.");
+  col("colQ",v.faq,"Bu sitede soru sorulmamış.");
+}
+function selectSite(d){
+  selSite=(d&&d!==selSite)?d:null;
+  applySel();
+  renderVoice(selSite||"all"); requestAnimationFrame(()=>requestAnimationFrame(growMeters));
+  if(selSite&&innerWidth<720)document.querySelector(".voice").scrollIntoView({behavior:"smooth",block:"start"});
+}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&selSite)selectSite(null)});
+
+/* ---------- Analiz akışı (taslakta canlandırma) ---------- */
+const segs=[...document.querySelectorAll("#segs i")], ptxt=document.getElementById("ptxt");
+const verdict=document.getElementById("verdict"), scan=document.getElementById("scan");
+const pdf=document.getElementById("pdf"), bigplay=document.getElementById("bigplay"), vwait=document.getElementById("vwait");
+const vbtn=document.getElementById("vbtn"), vwtxt=document.getElementById("vwtxt"), vwbar=document.getElementById("vwbar");
+let timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function setVideo(p){
+  segs[5].className=p>=100?"d":"r"; segs[5].style.setProperty("--p",p+"%");
+  ptxt.textContent=p>=100?"Hepsi hazır":`Video hazırlanıyor %${p}`;
+  vbtn.textContent=p>=100?"Video":`Video %${p}`;
+  vwtxt.textContent=`Video hazırlanıyor %${p}`; vwbar.style.setProperty("--p",p+"%");
+  vwait.hidden=p>=100; bigplay.hidden=p<100; pdf.disabled=p<100;
+}
+function run(){
+  timers.forEach(clearTimeout); timers=[]; done=false; selSite=null; renderVoice("all");
+  segs.forEach(s=>{s.className="";s.style.removeProperty("--p")});
+  verdict.innerHTML=""; scan.textContent=""; setVideo(0);
+  document.getElementById("pflag").textContent="";
+  ptxt.textContent="Link okunuyor";
+  const all=wall();
+  later(()=>{segs[0].className="d";ptxt.textContent="Siteler taranıyor"},300);
+  // tarama: logolar sırayla yanıp söner
+  rowsEl.querySelectorAll(".wl").forEach((el,i)=>later(()=>{el.classList.add("ping");later(()=>el.classList.remove("ping"),260)},350+i*22));
+  const t1=350+all.length*22+200;
+  later(()=>{scan.textContent=`${all.length} sitede arandı, ${offers.length} sitede bulundu`;layout(true);segs[1].className="d";ptxt.textContent="Yorumlar okunuyor"},t1);
+  later(()=>{verdict.innerHTML=`Bu fiyat ortalamanın <b style="color:var(--bad)">%${overAvg} üstünde</b>. En ucuzu ${cheap}'da <b>${tl(lo)}</b>.`;
+    document.getElementById("pflag").textContent=`Ortalamanın %${overAvg} üstünde`;
+    growMeters();segs[2].className="d";ptxt.textContent="Metin yazılıyor"},t1+900);
+  later(()=>{segs[3].className="d";ptxt.textContent="Görsel üretiliyor"},t1+1300);
+  later(()=>{segs[4].className="d";let p=0;const step=()=>{p=Math.min(100,p+5);setVideo(p);if(p<100)later(step,280);else done=true};step()},t1+1700);
+  document.getElementById("srcsum").textContent=`${nSites} site tarandı, 4 sayfadan 10:42'de canlı çekildi. Taslakta yorum rakamları örnek.`;
+}
+/* ---------- Ürün adıyla arama: yanlış ya da eksik yazılsa da ürünü bulur ---------- */
+const CATALOG=[
+  ["JBL Flip 6 Bluetooth Hoparlör Siyah","Bluetooth hoparlör, 74 satıcı","https://www.vatanbilgisayar.com/jbl-flip6-bluetooth-hoparlor-siyah.html"],
+  ["JBL Flip 6 Bluetooth Hoparlör Pembe","Bluetooth hoparlör"],
+  ["JBL Flip 6 Bluetooth Hoparlör Beyaz","Bluetooth hoparlör"],
+  ["JBL Flip 5 Bluetooth Hoparlör","Bluetooth hoparlör"],
+  ["JBL Charge 5 Bluetooth Hoparlör","Bluetooth hoparlör"],
+  ["Philips Airfryer HD9650/90 XXL","Fritöz, 54 satıcı"],
+  ["La Roche-Posay Anthelios UVmune 400 Invisible Fluid 50 ml","Güneş kremi, 94 satıcı"],
+  ["Tefal Titanyum 2X XL Force 28 cm Wok Tava","Tava, 14 satıcı"],
+  ["Apple AirPods Pro 2. Nesil USB-C","Kulaklık"],
+  ["Stanley Classic Legendary Termos 1 L","Termos, 5 satıcı"],
+  ["Xiaomi Mi Robot Vacuum S10T","Robot süpürge, 51 satıcı"],
+  ["Logitech MX Master 3S Kablosuz Mouse","Mouse"],
+  ["Oral-B Pro 3 3500 Şarjlı Diş Fırçası","Diş fırçası, 22 satıcı"],
+  ["Sony DualSense Beyaz PS5 Oyun Kolu","Oyun kolu, 143 satıcı"],
+  ["Atomik Alışkanlıklar, James Clear","Kitap, 172 satıcı"],
+  ["Royal Canin Sterilised 37 Kedi Maması 2 kg","Kedi maması"],
+  ["Arzum Okka Minio Türk Kahve Makinesi","Kahve makinesi, 255 satıcı"],
+  ["LEGO Classic 10698 Büyük Boy Yaratıcı Yapım Kutusu","Oyuncak, 94 satıcı"],
+  ["Domyos Yoga Matı 5 mm","Yoga matı, 1 satıcı"]
+];
+const norm=t=>t.toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/\u0307/g,"").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]+/g," ").trim();
+const grams=t=>{const s=` ${t} `,g=[];for(let i=0;i<s.length-1;i++)g.push(s.slice(i,i+2));return g};
+function sim(a,b){if(b.startsWith(a))return 1;const A=grams(a),B=grams(b);let c=0;const pool=[...B];A.forEach(g=>{const k=pool.indexOf(g);if(k>-1){c++;pool.splice(k,1)}});return 2*c/(A.length+B.length)}
+function score(q,name){const qt=norm(q).split(" ").filter(Boolean),nt=norm(name).split(" ");if(!qt.length)return 0;
+  return qt.reduce((s,t)=>s+Math.max(...nt.map(n=>sim(t,n))),0)/qt.length}
+const qIn=document.getElementById("q"), sugg=document.getElementById("sugg"); let picks=[], act=-1;
+function closeSugg(){sugg.classList.remove("on");act=-1}
+function pick(c){qIn.value=c[2]||c[0];closeSugg();run()}
+function showSugg(q,list){
+  picks=list; act=-1;
+  sugg.innerHTML=list.length
+    ?`<p>"${q.replace(/[<>&"]/g,"")}" ile eşleşen ürünler</p>`+list.map((c,i)=>`<button type="button" role="option" data-i="${i}"><b>${c[0]}</b><small>${c[1]}</small></button>`).join("")
+    :`<p>Bu adla bir ürün bulunamadı. Ürünün linkini yapıştırmayı dene.</p>`;
+  sugg.querySelectorAll("button").forEach(b=>b.onclick=()=>pick(picks[b.dataset.i]));
+  sugg.classList.add("on");
+}
+document.getElementById("form").addEventListener("submit",e=>{
+  e.preventDefault(); const q=qIn.value.trim(); if(!q)return;
+  if(/^https?:\/\//i.test(q)||/\.(com|tr|net)(\/|$)/i.test(q)){closeSugg();run();return}
+  const ranked=CATALOG.map(c=>[c,score(q,c[0])]).filter(x=>x[1]>.45).sort((a,b)=>b[1]-a[1]);
+  if(ranked.length&&ranked[0][1]>=.9&&(!ranked[1]||ranked[0][1]-ranked[1][1]>=.15)){pick(ranked[0][0]);return}
+  showSugg(q,ranked.slice(0,5).map(x=>x[0]));
+});
+qIn.addEventListener("keydown",e=>{
+  if(!sugg.classList.contains("on"))return; const bs=[...sugg.querySelectorAll("button")];
+  if(e.key==="Escape"){closeSugg();return}
+  if(!bs.length)return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();act=(act+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("act",i===act))}
+  if(e.key==="Enter"&&act>-1){e.preventDefault();pick(picks[act])}
+});
+qIn.addEventListener("input",closeSugg);
+document.addEventListener("click",e=>{if(!e.target.closest(".url"))closeSugg()});
+
+/* ---------- Galeri ---------- */
+const slides=document.getElementById("slides"), segBtns=[...document.querySelectorAll("#seg button")]; let idx=1;
+function go(i){idx=Math.max(0,Math.min(2,i));slides.style.transform=`translateX(${-idx*100}%)`;segBtns.forEach((b,j)=>b.setAttribute("aria-current",j===idx))}
+segBtns.forEach((b,i)=>b.onclick=()=>go(i)); go(1);
+const media=document.getElementById("media");let sx=null;
+media.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;sx=e.clientX;media.setPointerCapture(e.pointerId)});
+media.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go(idx+(dx<0?1:-1))});
+bigplay.onclick=()=>{const vs=document.getElementById("vslide"),bar=document.getElementById("vplay");vs.classList.remove("playing");void vs.offsetWidth;vs.classList.add("playing");
+  bar.style.transition="none";bar.style.width="0";requestAnimationFrame(()=>{bar.style.transition="width 6s linear";bar.style.width="100%"});
+  setTimeout(()=>vs.classList.remove("playing"),6200)};
+
+/* ---------- Kopyala ---------- */
+document.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(document.getElementById(b.dataset.t).textContent);b.textContent="Kopyalandı";b.classList.add("ok")}catch(e){b.textContent="Kopyalanamadı"}
+  setTimeout(()=>{b.textContent="Kopyala";b.classList.remove("ok")},1500)});
+
+run();
+</script>
+</body>
+</html>

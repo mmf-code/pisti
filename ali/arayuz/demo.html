@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tezgah demo</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%;margin:0}
+body{background:#141518;font:14px "IBM Plex Sans",system-ui,sans-serif;color:#8B8E94;overflow:hidden}
+.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+.frame{position:relative;flex:none;overflow:hidden}
+.frame iframe{border:0;transform-origin:0 0;display:block;background:#F2F0EB}
+.desk{border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.phone{border-radius:calc(46px*var(--s));padding:calc(12px*var(--s));background:#000;box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 0 0 calc(2px*var(--s)) #3A3C42}
+.phone .scr{position:relative;overflow:hidden;border-radius:calc(36px*var(--s))}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="frame desk" id="desk"><iframe id="fd" src="dashboard-taslak.html" title="Masaüstü"></iframe></div>
+  <div class="frame phone" id="phone"><div class="scr" id="scr"><iframe id="fp" src="dashboard-taslak.html" title="Telefon"></iframe></div></div>
+</div>
+<script>
+// Masaüstü 1440×900, telefon 390×844 çizilir; ikisi ekrana sığacak şekilde küçültülür.
+const DW=1440, DH=900, PW=390, PH=844, PAD=48, GAP=40, PHONE_BOOST=1.25;
+function fit(){
+  const W=innerWidth-PAD*2, H=innerHeight-PAD*2;
+  const s=Math.min((W-GAP)/(DW+(PW+24)*PHONE_BOOST), H/DH, H/((PH+24)*PHONE_BOOST));
+  const ps=s*PHONE_BOOST;
+  document.getElementById("stage").style.setProperty("--gap",GAP+"px");
+  const fd=document.getElementById("fd"), desk=document.getElementById("desk");
+  fd.style.width=DW+"px"; fd.style.height=DH+"px"; fd.style.transform=`scale(${s})`;
+  desk.style.width=DW*s+"px"; desk.style.height=DH*s+"px";
+  const fp=document.getElementById("fp"), scr=document.getElementById("scr"), phone=document.getElementById("phone");
+  phone.style.setProperty("--s",ps);
+  fp.style.width=PW+"px"; fp.style.height=PH+"px"; fp.style.transform=`scale(${ps})`;
+  scr.style.width=PW*ps+"px"; scr.style.height=PH*ps+"px";
+}
+fit(); addEventListener("resize",fit);
+</script>
+</body>
+</html>
