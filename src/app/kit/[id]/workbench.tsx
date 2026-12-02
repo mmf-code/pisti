@@ -45,6 +45,7 @@ export function Workbench({ initial }: { initial: Kit }) {
   const [opened, setOpened] = useState(false);
   const focusView = kit.status === "running" && !opened;
   const [seed, setSeed] = useState<{ n: number; text: string } | null>(null);
+  const [planShown, setPlanShown] = useState(false);
   const askAboutPrice = (move: PriceMove) => {
     const tl = `${Math.round(move.price).toLocaleString("tr-TR")} TL`;
     const text =
@@ -157,7 +158,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         </div>
         <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-16 min-[1100px]:[container-type:size]">
           <div id="soru-1" className={`flex-none ${zoneRing(1)}`}>
-            <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} />
+            <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} planShown={planShown} onShowPlan={setPlanShown} />
           </div>
           <div id="soru-2" className={`flex flex-none flex-col gap-4 ${zoneRing(2)}`}>
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
@@ -187,7 +188,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         {market && (
           <div className="mx-auto max-w-[1180px] space-y-5">
             <section aria-label="Fiyat grafiği" className="rounded-[14px] border border-rule bg-sheet px-4 pt-2 pb-4 sm:px-6">
-              <MarketChart market={market} selected={selected} onSelect={setSelected} roomy />
+              <MarketChart market={market} selected={selected} onSelect={setSelected} roomy planShown={planShown} onShowPlan={setPlanShown} />
               <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] text-ink-2">
                 <span className="flex items-center gap-1.5">
                   <span className="h-3 w-2 rounded-[2px] border border-ink bg-marker" aria-hidden /> Sizin sayfanız
