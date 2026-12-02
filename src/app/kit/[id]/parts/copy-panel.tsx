@@ -3,10 +3,10 @@
 import { useState } from "react";
 import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
-import { fixesOf, type MarketView, type PageFixes, type Phase } from "@/lib/view";
-import { fmtInt, host, type InsightRef } from "./format";
+import type { MarketView, Phase } from "@/lib/view";
+import { fmtInt, host } from "./format";
 
-function CopyButton({ text, label = "Kopyala", className = "" }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label = "Kopyala", className = "" }: { text: string; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
   return (
     <button
@@ -33,34 +33,17 @@ export function CopyPanel({
   kit,
   step,
   phase,
-  fixesPhase,
   market,
-  onHover,
 }: {
   kit: Kit;
   step: Step;
   phase: Phase;
-  fixesPhase?: Phase;
   market: MarketView | null;
-  onHover: (r: InsightRef | null) => void;
 }) {
   const p = kit.product;
   const c = kit.copy;
-  const fixes = fixesOf(kit);
 
   return (
-    <>
-      {fixes && fixes.items.length > 0 ? (
-        <FixList fixes={fixes} onHover={onHover} />
-      ) : (
-        !fixes &&
-        c &&
-        fixesPhase === "waiting" && (
-          <p className="flex-none rounded-[14px] border border-dashed border-rule-strong px-4 py-3 text-[0.88rem] text-ink-2">
-            Müşteri sesi sayfanızla karşılaştırılıyor. Sayfanız için değişiklikler burada listelenecek.
-          </p>
-        )
-      )}
       <div className="flex flex-col gap-4 rounded-[14px] border border-rule bg-sheet px-5 py-4">
         {c ? (
           <>
@@ -130,7 +113,6 @@ export function CopyPanel({
 
         {p && <MetaRow kit={kit} market={market} />}
       </div>
-    </>
   );
 }
 
@@ -163,71 +145,5 @@ function MetaRow({ kit, market }: { kit: Kit; market: MarketView | null }) {
         </span>
       )}
     </div>
-  );
-}
-
-const ACTION_TEXT: Record<PageFixes["items"][number]["action"], string> = { add: "Ekleyin", rewrite: "Değiştirin", answer: "Cevaplayın" };
-const WHERE_TEXT: Record<PageFixes["items"][number]["where"], string> = { title: "başlık", description: "açıklama", bullet: "madde", faq: "SSS" };
-const SIGNAL_DOT = { praise: "bg-praise", complaint: "bg-complaint", question: "bg-question" } as const;
-
-function FixList({ fixes, onHover }: { fixes: PageFixes; onHover: (r: InsightRef | null) => void }) {
-  const all = fixes.items.map((f) => (f.where === "faq" && f.question ? `${f.question}\n${f.text}` : f.text)).join("\n\n");
-  return (
-    <section aria-labelledby="fixes-title" className="flex-none rounded-[14px] border border-ink bg-sheet">
-      <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2.5">
-        <h2 id="fixes-title" className="font-display text-[1.05rem] font-bold">
-          Sayfanız için {fixes.items.length} değişiklik
-        </h2>
-        <CopyButton text={all} label="Tümünü kopyala" />
-      </div>
-      {!fixes.pageRead && <p className="border-b border-rule px-4 py-2 text-[0.82rem] text-ink-2">Sayfanız okunamadı, karşılaştırma yapılmadı.</p>}
-      <ol>
-        {fixes.items.map((f, i) => (
-          <li
-            key={f.id}
-            className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 border-b border-rule px-4 py-3 last:border-b-0"
-            onMouseEnter={() => onHover(f.insight)}
-            onMouseLeave={() => onHover(null)}
-            onFocus={() => onHover(f.insight)}
-            onBlur={() => onHover(null)}
-          >
-            <span className="num pt-0.5 text-[0.82rem] text-ink-3">{i + 1}</span>
-            <div className="min-w-0">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="flex items-center gap-2 font-semibold">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${SIGNAL_DOT[f.signal]}`} aria-hidden />
-                  {f.topic}
-                </p>
-                {f.evidence[0] && (
-                  <a href={f.evidence[0].sourceUrl} target="_blank" rel="noreferrer" className="num shrink-0 text-[0.78rem] text-ink-2 underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                    {f.mentions} yorumda geçiyor
-                  </a>
-                )}
-              </div>
-              {fixes.pageRead && (
-                <p className="mt-1 text-[0.85rem] text-ink-2">
-                  {f.onPage ? (
-                    <>
-                      Sayfanızda: <q className="text-ink">{f.onPage}</q>
-                    </>
-                  ) : (
-                    <span className="font-semibold text-complaint">Sayfanızda bulunamadı</span>
-                  )}
-                </p>
-              )}
-              <div className="mt-1.5 flex items-start gap-2">
-                <p className="min-w-0 flex-1 text-[0.88rem]">
-                  <span className="font-semibold">
-                    {ACTION_TEXT[f.action]} ({WHERE_TEXT[f.where]}):
-                  </span>{" "}
-                  {f.where === "faq" && f.question ? `${f.question} ${f.text}` : f.text}
-                </p>
-                <CopyButton text={f.where === "faq" && f.question ? `${f.question}\n${f.text}` : f.text} />
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

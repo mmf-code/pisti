@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Scene, ThreadEntry } from "@/lib/agent-scene";
 import type { Kit } from "@/lib/kit";
 import type { AskResult, SourceRef } from "@/lib/sales-agent";
@@ -11,7 +11,13 @@ import { host, secs } from "./format";
 export const ASK_PANEL_ID = "kite-sor";
 export const ASK_TOGGLE_ID = "kite-sor-toggle";
 
-const EXAMPLES = ["Müşteriler bu üründe en çok neden şikâyet ediyor?", "Fiyatım pazarda nerede duruyor?", "Sayfamda ilk neyi değiştirmeliyim?"];
+const EXAMPLES = [
+  "Ürünüm piyasada nerede duruyor, fiyatı ve stoku başka sitelerde nasıl?",
+  "Müşteri bu üründe neyi önemsiyor, neden vazgeçiyor?",
+  "Bu içgörüyle ürün sayfam nasıl daha çok satar?",
+];
+
+export type AskHandle = { send: (question: string) => void };
 const MIN = 3;
 const MAX = 300;
 const SERVER_DOWN = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden sorun.";
@@ -22,7 +28,21 @@ const TOOL_SAY: Record<string, string> = {
   get_market: "Pazar verisini aldı",
   get_signals: "İade ve şikâyet sayımını aldı",
   get_fixes: "Sayfa önerilerini aldı",
+  get_channels: "Kanalları karşılaştırdı",
+  get_steps: "Kitin adım notlarına baktı",
+  read_live: "Sayfayı şimdi canlı okudu",
+  price_check: "Fiyat senaryosunu hesapladı",
 };
+
+function toolInput(input: Record<string, unknown>): string {
+  if (typeof input.query === "string") return `"${input.query}"`;
+  if (typeof input.url === "string") return input.url;
+  const pct = typeof input.change_pct === "number" ? input.change_pct : 0;
+  const price = typeof input.new_price === "number" ? input.new_price : 0;
+  if (price > 0) return `${price.toLocaleString("tr-TR")} TL`;
+  if (pct !== 0) return `%${Math.abs(pct)} ${pct < 0 ? "indirim" : "zam"}`;
+  return typeof input.purpose === "string" ? input.purpose : "";
+}
 
 type Exchange = {
   id: number;
@@ -51,7 +71,9 @@ export function AskPanel({
   open,
   onClose,
   seed,
+  ref,
 }: {
+  ref?: Ref<AskHandle>;
   kit: Kit;
   scene: Scene;
   thread: ThreadEntry[];
@@ -115,11 +137,15 @@ export function AskPanel({
     setItems((xs) => [...xs, { id, question: q, state: "asking", startedAt }]);
     setDraft("");
     const settle = (patch: Partial<Exchange>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    const history = items
+      .filter((x) => x.state === "done" && x.result && !x.result.fallback)
+      .slice(-3)
+      .map((x) => ({ question: x.question, answer: x.result!.sentences.map((s) => s.text).join(" ") }));
     try {
       const res = await fetch(`/api/kits/${kit.id}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, history }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new AskError(typeof body?.error === "string" ? body.error : "Ajan şu an cevap veremedi. Bir kez daha deneyin.");
@@ -128,6 +154,13 @@ export function AskPanel({
       settle({ state: "failed", error: e instanceof AskError ? e.message : SERVER_DOWN });
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    send: (text: string) => {
+      if (blocked || busy) setDraft(text.slice(0, MAX));
+      else ask(text);
+    },
+  }));
 
   return (
     <AnimatePresence>
@@ -166,7 +199,7 @@ export function AskPanel({
             {items.length === 0 ? (
               !blocked && (
                 <div className="arrive mt-5 border-t border-rule pt-4">
-                  <p className="text-[0.86rem] text-ink-2">Ürünün konumu, fiyatı ve müşterinin derdi hakkında sorun. Şunlarla başlayabilirsiniz:</p>
+                  <p className="text-[0.86rem] text-ink-2">Ajan üç soruyu bu kitin verisiyle, kaynak göstererek cevaplar. Birini seçin ya da kendi sorunuzu yazın:</p>
                   <ul className="mt-2.5 space-y-1.5">
                     {EXAMPLES.map((q) => (
                       <li key={q}>
@@ -325,7 +358,7 @@ function AnswerCard({ kit, result }: { kit: Kit; result: AskResult }) {
           ) : (
             <ol className="mt-2.5 space-y-3">
               {result.trace.map((t, i) => {
-                const input = typeof t.input.query === "string" ? `"${t.input.query}"` : typeof t.input.purpose === "string" ? t.input.purpose : "";
+                const input = toolInput(t.input);
                 return (
                   <li key={i} className="border-t border-kitchen-line pt-2">
                     <p className="text-[0.84rem] font-semibold">
@@ -334,6 +367,12 @@ function AnswerCard({ kit, result }: { kit: Kit; result: AskResult }) {
                       <span className="ml-1.5 font-mono text-[0.72rem] font-normal text-kitchen-dim">{t.returned.length} kaynak</span>
                     </p>
                     {input && <p className="mt-0.5 font-mono text-[0.72rem] break-words text-kitchen-dim">{input}</p>}
+                    {t.live && (
+                      <p className={`mt-0.5 font-mono text-[0.7rem] break-words ${t.live.ok ? "text-kitchen-dim" : "text-[#f0a493]"}`}>
+                        {t.live.via}
+                        {t.live.ms > 0 ? `, ${secs(t.live.ms)}` : ""}: {t.live.note}
+                      </p>
+                    )}
                     {t.returned.length > 0 && (
                       <ul className="mt-1.5 space-y-1">
                         {t.returned.map((r) => (

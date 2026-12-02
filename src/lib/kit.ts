@@ -23,6 +23,8 @@ export type Offer = {
   inStock: boolean | null;
   isSource: boolean;
   outlier?: boolean;
+  basketPrice?: number;
+  campaign?: string;
 };
 
 export type Evidence = { quote: string; sourceUrl: string; site: string };

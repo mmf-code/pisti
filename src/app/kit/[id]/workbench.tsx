@@ -1,18 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { threadOf } from "@/lib/agent-scene";
+import { caseAnswers } from "@/lib/answers";
 import type { Kit, StepId } from "@/lib/kit";
 import { siteMeta } from "@/lib/site-logos";
-import { marketView, stepPhase } from "@/lib/view";
+import { fixesOf, marketView, stepPhase } from "@/lib/view";
 import { AgentPuck, useAgentScene } from "./parts/agent-table";
-import { ASK_TOGGLE_ID, AskPanel } from "./parts/ask-panel";
+import { AnswersStrip } from "./parts/answers-strip";
+import { ASK_TOGGLE_ID, AskPanel, type AskHandle } from "./parts/ask-panel";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
 import { LiveStage } from "./parts/live-stage";
 import { MarketChart, MarketPanel, OfferRows, type PriceMove } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
+import { PageCoach } from "./parts/page-coach";
 import { PanelWindow } from "./parts/panel-window";
 import { SignalsStrip } from "./parts/signals-strip";
 import { TopBar } from "./parts/top-bar";
@@ -50,6 +53,21 @@ export function Workbench({ initial }: { initial: Kit }) {
     setSeed((s) => ({ n: (s?.n ?? 0) + 1, text }));
     setAskOpen(true);
   };
+  const askRef = useRef<AskHandle>(null);
+  const askCoach = (question: string) => {
+    setAskOpen(true);
+    askRef.current?.send(question);
+  };
+  const [zone, setZone] = useState<1 | 2 | 3 | null>(null);
+  const zoneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const goTo = (n: 1 | 2 | 3) => {
+    setZone(n);
+    clearTimeout(zoneTimer.current);
+    zoneTimer.current = setTimeout(() => setZone(null), 1600);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`soru-${n}`)?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  };
+  const zoneRing = (n: 1 | 2 | 3) => `scroll-mt-3 rounded-[14px] transition-shadow duration-300 ${zone === n ? "shadow-[0_0_0_2px_var(--ink)]" : ""}`;
   const live = isLive(kit);
   const scene = useAgentScene(kit, now);
   const thread = useMemo(() => threadOf(kit, siteMeta), [kit]);
@@ -86,6 +104,9 @@ export function Workbench({ initial }: { initial: Kit }) {
   }, []);
 
   const market = useMemo(() => marketView(kit), [kit]);
+  const answers = useMemo(() => caseAnswers(kit, live), [kit, live]);
+  const askBlocked =
+    kit.status === "running" ? "Tarama bitince koça sorabilirsiniz." : !kit.corpus ? "Bu kit ajandan önce hazırlandı. Koça sormak için linki yeniden taratın." : null;
   const step = (id: StepId) => kit.steps.find((s) => s.id === id)!;
   const discover = step("discover");
   const marketStep = discover.status === "failed" ? discover : step("sources");
@@ -94,6 +115,7 @@ export function Workbench({ initial }: { initial: Kit }) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper min-[1100px]:h-dvh min-[1100px]:overflow-hidden">
       <TopBar kit={kit} live={live} elapsed={totalMs(kit, now)} />
+      {!focusView && <AnswersStrip answers={answers} layout="strip" onGo={goTo} active={zone} />}
       {!live && kit.status === "failed" && (
         <div role="status" className="mx-3 mt-3 flex flex-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[12px] border border-complaint/40 bg-sheet px-4 py-2.5 text-[0.88rem] sm:mx-4">
           <b className="text-complaint">Tarama yarıda kaldı.</b>
@@ -107,7 +129,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         </p>
       )}
       {focusView ? (
-        <LiveStage kit={kit} scene={scene} market={market} marketStep={marketStep} marketPhase={stepPhase(marketStep, live)} onOpen={() => setOpened(true)} />
+        <LiveStage kit={kit} scene={scene} answers={answers} onOpen={() => setOpened(true)} />
       ) : (
       <main className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
@@ -120,19 +142,25 @@ export function Workbench({ initial }: { initial: Kit }) {
             imageNote={step("image").note}
             videoNote={step("video").note}
           />
-          <CopyPanel
-            kit={kit}
-            step={step("copy")}
-            phase={phase("copy")}
-            fixesPhase={kit.steps.some((s) => s.id === "fixes") ? phase("fixes") : undefined}
-            market={market}
-            onHover={setHighlight}
-          />
+          <div id="soru-3" className={`flex-none empty:hidden ${zoneRing(3)}`}>
+            <PageCoach
+              kit={kit}
+              fixes={fixesOf(kit)}
+              phase={kit.steps.some((s) => s.id === "fixes") ? phase("fixes") : undefined}
+              askBlocked={askBlocked}
+              onAsk={askCoach}
+              onHover={setHighlight}
+            />
+          </div>
+          <CopyPanel kit={kit} step={step("copy")} phase={phase("copy")} market={market} />
         </div>
-        <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
-          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} />
+        <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:[container-type:size]">
+          <div id="soru-1" className={`flex-none ${zoneRing(1)}`}>
+            <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutPrice} />
+          </div>
+          <div id="soru-2" className={`flex flex-none flex-col gap-4 ${zoneRing(2)}`}>
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
-          <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
+          <div className="flex flex-none flex-col min-[1100px]:h-[100cqh] min-[1100px]:min-h-[520px]">
             <VoicePanel
               kit={kit}
               step={step("analysis")}
@@ -148,6 +176,7 @@ export function Workbench({ initial }: { initial: Kit }) {
                 )
               }
             />
+          </div>
           </div>
         </div>
       </main>
@@ -180,7 +209,7 @@ export function Workbench({ initial }: { initial: Kit }) {
       </PanelWindow>
       <AgentPuck id={ASK_TOGGLE_ID} scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
-      <AskPanel kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} seed={seed} />
+      <AskPanel ref={askRef} kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} seed={seed} />
     </div>
   );
 }
