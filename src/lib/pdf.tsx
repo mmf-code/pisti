@@ -4,6 +4,7 @@ import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuff
 import { BRAND } from "./brand";
 import type { Insight, Kit, Offer, SourceTrail } from "./kit";
 import { fmtTL } from "./market";
+import { fetchPublicBytes } from "./safe-fetch";
 
 const FONT_DIR = path.join(process.cwd(), "src/assets/fonts");
 let fontsReady = false;
@@ -58,9 +59,8 @@ type Img = { data: Buffer; format: "png" | "jpg" } | null;
 async function loadImage(url: string | null | undefined): Promise<Img> {
   if (!url) return null;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
+    const buf = await fetchPublicBytes(url);
+    if (!buf) return null;
     if (buf[0] === 0x89 && buf[1] === 0x50) return { data: buf, format: "png" };
     if (buf[0] === 0xff && buf[1] === 0xd8) return { data: buf, format: "jpg" };
     return null;
