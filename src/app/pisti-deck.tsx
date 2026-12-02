@@ -38,7 +38,19 @@ export function PistiDeck({ link, ref }: { link: string; ref?: React.Ref<DeckHan
   const youRef = useRef<HTMLDivElement>(null);
   const themRef = useRef<HTMLDivElement>(null);
   const landed = useRef<(() => void) | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [canDrag, setCanDrag] = useState(false);
   const host = hostOf(link);
+
+  useEffect(() => {
+    const fine = window.matchMedia("(pointer: fine)");
+    const sync = () => setCanDrag(fine.matches);
+    sync();
+    fine.addEventListener("change", sync);
+    return () => fine.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (phase !== "idle") return;
@@ -51,8 +63,17 @@ export function PistiDeck({ link, ref }: { link: string; ref?: React.Ref<DeckHan
       new Promise<void>((resolve) => {
         const a = youRef.current;
         const b = themRef.current;
-        if (a && b) setTo({ x: a.offsetLeft - b.offsetLeft + 6, y: a.offsetTop - b.offsetTop + 2 });
-        landed.current = resolve;
+        const box = b?.getBoundingClientRect();
+        if (!a || !b || !box || box.bottom < 0 || box.top > window.innerHeight) return resolve();
+        setTo({ x: a.offsetLeft - b.offsetLeft + 6, y: a.offsetTop - b.offsetTop + 2 });
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        landed.current = finish;
+        timers.current.push(setTimeout(finish, 2500));
         setPhase("lift");
       }),
     reset: () => {
@@ -85,7 +106,7 @@ export function PistiDeck({ link, ref }: { link: string; ref?: React.Ref<DeckHan
           animate={phase === "done" ? { opacity: 1, y: [0, 5, 0], rotate: [-7, -9, -7] } : { opacity: 1, y: 0, rotate: -7 }}
           transition={phase === "done" ? { duration: 0.32, ease } : { duration: 0.45, ease }}
           whileHover={phase === "idle" ? { y: -6, rotate: -9 } : undefined}
-          drag={phase === "idle"}
+          drag={canDrag && phase === "idle"}
           dragSnapToOrigin
           whileDrag={{ scale: 1.04, zIndex: 20 }}
         >
@@ -122,15 +143,17 @@ export function PistiDeck({ link, ref }: { link: string; ref?: React.Ref<DeckHan
             if (phase === "lift") setPhase("slam");
             else if (phase === "slam") {
               setPhase("done");
-              setTimeout(() => landed.current?.(), 550);
+              timers.current.push(setTimeout(() => landed.current?.(), 550));
             }
           }}
           whileHover={phase === "idle" ? { y: -8, rotate: 3 } : undefined}
-          drag={phase === "idle"}
+          drag={canDrag && phase === "idle"}
           dragSnapToOrigin
           whileDrag={{ scale: 1.04 }}
         >
+          <span className="sr-only">Pazaryerleri: {MARKETS.map((x) => x.name).join(", ")}. Fiyat tarama sonrası belli olur.</span>
           <div
+            aria-hidden
             className="flex flex-1 flex-col items-center justify-center rounded-[9px] border border-white/20 text-sheet"
             style={{ backgroundImage: "repeating-linear-gradient(45deg, rgb(255 255 255 / 0.06) 0 6px, transparent 6px 12px)" }}
           >
@@ -150,9 +173,7 @@ export function PistiDeck({ link, ref }: { link: string; ref?: React.Ref<DeckHan
               </AnimatePresence>
             </span>
             <span className="mt-4 font-display text-[2.4rem] leading-none font-bold">? TL</span>
-            <span className="mt-2 text-sm font-medium" aria-live="off">
-              {m.name}
-            </span>
+            <span className="mt-2 text-sm font-medium">{m.name}</span>
             <span className="text-sm text-white/60">ve diğer pazaryerleri</span>
           </div>
         </motion.div>
