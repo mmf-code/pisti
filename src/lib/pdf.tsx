@@ -107,13 +107,15 @@ function Ruler({ offers, market }: { offers: Offer[]; market: NonNullable<Kit["m
       ))}
       <View style={{ position: "absolute", top: 62, left: 0, width: W, height: 1.5, backgroundColor: C.ink }} />
       {[
-        { t: "En düşük", v: min },
-        { t: "Ortanca", v: median },
-        { t: "En yüksek", v: max },
-      ].map((m, i) => (
-        <View key={i} style={{ position: "absolute", top: 66, left: end(x(m.v), 80), width: 80 }}>
-          <Text style={{ fontSize: 7.5, color: C.ink2, textAlign: i === 0 ? "left" : i === 2 ? "right" : "center" }}>{m.t}</Text>
-          <Text style={{ fontSize: 8.5, fontWeight: 600, textAlign: i === 0 ? "left" : i === 2 ? "right" : "center" }}>{fmtTL(m.v)}</Text>
+        { t: "En düşük", v: min, align: "left" as const },
+        ...(Math.abs(x(median) - x(min)) > W * 0.16 && Math.abs(x(max) - x(median)) > W * 0.16
+          ? [{ t: "Ortanca", v: median, align: "center" as const }]
+          : []),
+        { t: "En yüksek", v: max, align: "right" as const },
+      ].map((m) => (
+        <View key={m.t} style={{ position: "absolute", top: 66, left: end(x(m.v), 80), width: 80 }}>
+          <Text style={{ fontSize: 7.5, color: C.ink2, textAlign: m.align }}>{m.t}</Text>
+          <Text style={{ fontSize: 8.5, fontWeight: 600, textAlign: m.align }}>{fmtTL(m.v)}</Text>
         </View>
       ))}
     </View>
@@ -186,7 +188,7 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
             <Text style={s.h1}>{p?.name ?? "Ürün tanınamadı"}</Text>
             {p && (
               <Text style={[s.muted, { marginTop: 4 }]}>
-                {[p.brand, p.modelCode && `Model ${p.modelCode}`, p.rating != null && `Puan ${String(p.rating).replace(".", ",")} / 5`, p.ratingCount && `${p.ratingCount.toLocaleString("tr-TR")} değerlendirme`]
+                {[p.brand, p.modelCode && `Model ${p.modelCode}`, p.rating != null && p.rating > 0 && `Puan ${String(p.rating).replace(".", ",")} / 5`, p.ratingCount && `${p.ratingCount.toLocaleString("tr-TR")} değerlendirme`]
                   .filter(Boolean)
                   .join("   ")}
               </Text>

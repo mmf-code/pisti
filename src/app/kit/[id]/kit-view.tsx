@@ -117,7 +117,7 @@ function ProductHead({ kit, live, totalMs }: { kit: Kit; live: boolean; totalMs:
       <div className="aspect-square w-[120px] overflow-hidden rounded-[12px] border border-rule bg-sheet sm:w-[148px]">
         {p?.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.imageUrl} alt={p.name} className="h-full w-full object-contain p-2" />
+          <img src={p.imageUrl} alt={p.name} referrerPolicy="no-referrer" className="h-full w-full object-contain p-2" />
         ) : (
           <div className="h-full w-full animate-pulse bg-rule/40" aria-hidden />
         )}
@@ -140,7 +140,7 @@ function ProductHead({ kit, live, totalMs }: { kit: Kit; live: boolean; totalMs:
                 <dd className="inline num">{p.modelCode}</dd>
               </div>
             )}
-            {p.rating != null && (
+            {p.rating != null && p.rating > 0 && (
               <div>
                 <dt className="inline">Puan </dt>
                 <dd className="inline num">
@@ -596,7 +596,7 @@ function Media({ kit, imageStep, videoStep }: { kit: Kit; imageStep: Step; video
         </figcaption>
         {kit.product?.imageUrl && img.url && (
           <div className="mt-3 flex items-center gap-3">
-            <img src={kit.product.imageUrl} alt="Orijinal ürün fotoğrafı" className="h-14 w-14 rounded-[8px] border border-rule bg-sheet object-contain p-1" />
+            <img src={kit.product.imageUrl} alt="Orijinal ürün fotoğrafı" referrerPolicy="no-referrer" className="h-14 w-14 rounded-[8px] border border-rule bg-sheet object-contain p-1" />
             <p className="text-[0.8rem] text-ink-2">Orijinal fotoğraf, karşılaştırma için</p>
           </div>
         )}

@@ -108,8 +108,8 @@ export type Kit = {
 };
 
 export const STEP_DEFS: Omit<Step, "status">[] = [
-  { id: "source", label: "Linki aç, ürünü tanı", sponsor: "Wiro + Scrape.do" },
-  { id: "discover", label: "Başka siteleri bul", sponsor: "Wiro + Scrape.do" },
+  { id: "source", label: "Ajan linki okur, plan yapar", sponsor: "Wiro + Scrape.do" },
+  { id: "discover", label: "Seçtiği sitelerde ara", sponsor: "Wiro + Scrape.do" },
   { id: "sources", label: "Kaynakları tara", sponsor: "Wiro + Scrape.do" },
   { id: "analysis", label: "Müşteri sesini analiz et", sponsor: "Wiro" },
   { id: "copy", label: "Ürün sayfası metnini yaz", sponsor: "Wiro" },
