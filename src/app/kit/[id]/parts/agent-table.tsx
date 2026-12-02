@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotionConfig, useSpring, useTime, useTransform, type MotionValue } from "motion/react";
 import { sceneOf, type Scene, type SceneSource, type SceneTool, type ToolId } from "@/lib/agent-scene";
 import type { Kit, ToolCall } from "@/lib/kit";
@@ -30,12 +30,9 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
   const scene = useMemo(() => sceneOf(kit, tick * 500, siteMeta), [kit, tick]);
   const reduced = useReducedMotionConfig() ?? false;
   const [picked, setPicked] = useState<Picked>(null);
-  const [open, setOpen] = useState(scene.live);
-  const wasLive = useRef(scene.live);
-  useEffect(() => {
-    if (scene.live && !wasLive.current) setOpen(true);
-    wasLive.current = scene.live;
-  }, [scene.live]);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const open = choice ?? (scene.live && !scene.resultsIn);
+  const setOpen = (v: boolean) => setChoice(v);
 
   const gazeX = useMotionValue(0);
   const gazeY = useMotionValue(0);
@@ -63,9 +60,16 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Pişti ajanı: ${scene.line}. Masayı aç`}
-        className="playing-card fixed right-3 bottom-14 z-20 grid h-[60px] w-[60px] place-items-center transition-transform duration-150 ease-[var(--ease-out)] hover:-translate-y-0.5 active:scale-[0.97]"
+        className={`playing-card fixed right-3 bottom-14 z-20 flex h-[60px] items-center gap-2 transition-transform duration-150 ease-[var(--ease-out)] hover:-translate-y-0.5 active:scale-[0.97] ${
+          scene.live ? "max-w-[min(320px,calc(100vw-1.5rem))] pr-4 pl-2" : "w-[60px] justify-center"
+        }`}
       >
         <AgentFace mood={scene.mood} gazeX={gazeX} gazeY={gazeY} nod={scene.finished} size={46} />
+        {scene.live && (
+          <span role="status" aria-live="polite" className="min-w-0 truncate text-[0.84rem] font-medium">
+            {scene.line}
+          </span>
+        )}
       </button>
     );
   }
@@ -91,6 +95,7 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
             count={cards.length}
             drift={drift}
             focused={scene.focus === s.key}
+            live={scene.live}
             reduced={reduced}
             picked={picked?.kind === "source" && picked.key === s.key}
             gazeX={gazeX}
@@ -133,6 +138,7 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
             <Calls
               title={pickedSource ? pickedSource.name : pickedTool!.name}
               calls={pickedSource ? pickedSource.calls : pickedTool!.calls}
+              live={scene.live}
               onClose={() => setPicked(null)}
             />
           </motion.div>
@@ -160,6 +166,7 @@ function SourceCard({
   count,
   drift,
   focused,
+  live,
   reduced,
   picked,
   gazeX,
@@ -171,13 +178,25 @@ function SourceCard({
   count: number;
   drift: MotionValue<number>;
   focused: boolean;
+  live: boolean;
   reduced: boolean;
   picked: boolean;
   gazeX: MotionValue<number>;
   gazeY: MotionValue<number>;
   onPick: () => void;
 }) {
-  const busy = source.state === "active" || source.state === "retrying";
+  const inFlight = source.state === "active" || source.state === "retrying";
+  const [echo, setEcho] = useState(false);
+  useEffect(() => {
+    if (!live || source.ended === 0) return;
+    const on = setTimeout(() => setEcho(true), 0);
+    const off = setTimeout(() => setEcho(false), 1300);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [live, source.ended]);
+  const busy = inFlight || echo;
   const gap = Math.min(SEAT_GAP, SEAT_SPAN / Math.max(count - 1, 1));
   const slot = -90 + (index - (count - 1) / 2) * gap;
   const angle = useSpring(slot, { stiffness: 90, damping: 18 });
@@ -210,7 +229,7 @@ function SourceCard({
 
   return (
     <>
-      {busy && <Rally x={x} y={y} mode={source.state === "retrying" ? "retry" : source.searching ? "search" : "page"} />}
+      {busy && <Rally x={x} y={y} mode={source.state === "retrying" ? "retry" : source.searching ? "search" : "page"} answerOnly={!inFlight} />}
       <motion.button
         type="button"
         onClick={onPick}
@@ -252,12 +271,14 @@ function SourceCard({
 
 const STATE_SAY: Record<SceneSource["state"], string> = { active: "okunuyor", retrying: "yeniden deneniyor", done: "okundu", failed: "okunamadı" };
 
-function Rally({ x, y, mode }: { x: MotionValue<number>; y: MotionValue<number>; mode: "page" | "search" | "retry" }) {
-  const phase = useMotionValue(0);
+function Rally({ x, y, mode, answerOnly = false }: { x: MotionValue<number>; y: MotionValue<number>; mode: "page" | "search" | "retry"; answerOnly?: boolean }) {
+  const phase = useMotionValue(answerOnly ? 1 : 0);
   useEffect(() => {
-    const controls = animate(phase, [0, 2], { duration: mode === "retry" ? 1.1 : 1.5, repeat: Infinity, ease: "linear" });
+    const controls = answerOnly
+      ? animate(phase, [1, 2.4], { duration: 1.1, ease: "linear" })
+      : animate(phase, [0, 2], { duration: mode === "retry" ? 1.1 : 1.5, repeat: Infinity, ease: "linear" });
     return () => controls.stop();
-  }, [phase, mode]);
+  }, [phase, mode, answerOnly]);
   const x2 = useTransform(x, (v) => CX + v * 0.8);
   const y2 = useTransform(y, (v) => CY + v * 0.8);
   const x1 = useTransform(x, (v) => CX + v * 0.42);
@@ -268,7 +289,7 @@ function Rally({ x, y, mode }: { x: MotionValue<number>; y: MotionValue<number>;
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0" aria-hidden>
         <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--rule-strong)" strokeWidth="1" strokeDasharray={mode === "retry" ? "1 4" : undefined} />
       </svg>
-      <Pip x={x} y={y} phase={phase} out />
+      {!answerOnly && <Pip x={x} y={y} phase={phase} out />}
       {mode === "page" && <Pip x={x} y={y} phase={phase} shape="page" />}
       {mode === "search" && [0, 0.14, 0.28].map((lag) => <Pip key={lag} x={x} y={y} phase={phase} lag={lag} shape="hit" />)}
     </>
@@ -420,7 +441,7 @@ function StatusLine({ scene }: { scene: Scene }) {
   );
 }
 
-function Calls({ title, calls, onClose }: { title: string; calls: ToolCall[]; onClose: () => void }) {
+function Calls({ title, calls, live, onClose }: { title: string; calls: ToolCall[]; live: boolean; onClose: () => void }) {
   const rows = [...calls].reverse();
   return (
     <div className="px-3.5 pt-2.5 pb-3">
@@ -435,16 +456,17 @@ function Calls({ title, calls, onClose }: { title: string; calls: ToolCall[]; on
       ) : (
         <ul className="scroll-quiet mt-1.5 max-h-[132px] space-y-1.5 overflow-auto">
           {rows.map((c, i) => {
-            const running = (c as ToolCall & { state?: string }).state === "running";
+            const open = (c as ToolCall & { state?: string }).state === "running";
+            const running = open && live;
             return (
               <li key={`${c.at}-${i}`} className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-2 text-[0.76rem]">
-                <span aria-hidden className={`mt-1 h-[6px] w-[6px] self-start rounded-full ${running ? "bg-marker" : c.ok ? "bg-[#8fd1ad]" : "bg-[#e0846f]"}`} />
+                <span aria-hidden className={`mt-1 h-[6px] w-[6px] self-start rounded-full ${running ? "bg-marker" : c.ok && !open ? "bg-[#8fd1ad]" : "bg-[#e0846f]"}`} />
                 <span className="min-w-0">
                   <span className="block truncate">{c.what}</span>
                   <span className="block truncate font-mono text-[0.68rem] text-kitchen-dim">{c.target}</span>
                   {c.meta ? <span className={`block font-mono text-[0.68rem] ${c.ok ? "text-kitchen-dim" : "text-[#e0846f]"}`}>{c.meta}</span> : null}
                 </span>
-                <span className="num text-right font-mono text-[0.68rem] text-kitchen-dim">{running ? "sürüyor" : c.ms != null ? secs(c.ms) : ""}</span>
+                <span className="num text-right font-mono text-[0.68rem] text-kitchen-dim">{running ? "sürüyor" : open ? "yanıtsız" : c.ms != null ? secs(c.ms) : ""}</span>
               </li>
             );
           })}

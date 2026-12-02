@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { AgentTable } from "@/app/kit/[id]/parts/agent-table";
+import { Workbench } from "@/app/kit/[id]/workbench";
 import { newKit, type Kit, type StepId, type ToolCall } from "@/lib/kit";
 
 type Live = ToolCall & { id?: string; state?: "running" };
@@ -80,7 +81,7 @@ function kitAt(start: number, t: number): Kit {
 }
 
 export function Replay() {
-  const [run, setRun] = useState<{ start: number; t: number; still: boolean } | null>(null);
+  const [run, setRun] = useState<{ start: number; t: number; seen: number; still: boolean; screen: boolean } | null>(null);
   const [speed, setSpeed] = useState(1);
   const clock = useRef({ start: 0, t: 0, released: false });
 
@@ -91,7 +92,9 @@ export function Replay() {
       const hold = query.get("t");
       if (!c.start) c.start = Date.now();
       c.t = hold !== null && !c.released ? Number(hold) || 0 : Math.min(LENGTH, c.t + 0.1 * speed);
-      setRun({ start: c.start, t: c.t, still: query.get("still") === "1" });
+      const poll = Number(query.get("poll")) || 0;
+      const seen = poll ? Math.floor((c.t * 1000) / poll) * (poll / 1000) : c.t;
+      setRun({ start: c.start, t: c.t, seen, still: query.get("still") === "1", screen: query.get("screen") === "1" });
     }, 100);
     return () => clearInterval(timer);
   }, [speed]);
@@ -101,7 +104,15 @@ export function Replay() {
     setRun(null);
   };
 
-  const kit = run ? kitAt(run.start, run.t) : null;
+  const kit = useMemo(() => (run ? kitAt(run.start, run.seen) : null), [run?.start, run?.seen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (kit && run?.screen) {
+    return (
+      <MotionConfig reducedMotion={run.still ? "always" : "user"}>
+        <Workbench key={run.seen} initial={kit} />
+      </MotionConfig>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-[640px] px-5 py-14">
