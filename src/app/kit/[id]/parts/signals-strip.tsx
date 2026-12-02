@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import type { Kit, ReasonId, Step } from "@/lib/kit";
+import type { Kit, ReasonCount, ReasonId, Step } from "@/lib/kit";
 import { siteMeta } from "@/lib/site-logos";
 import type { Phase } from "@/lib/view";
 import { Icon, REASON_ICON } from "./icons";
@@ -12,8 +11,29 @@ const arrow = (
   </svg>
 );
 
+const TONE: Record<ReasonId, string> = {
+  ariza: "#a4412e",
+  iade: "#84406f",
+  beklenti: "#5a4c96",
+  olcu: "#2b5687",
+  kargo: "#2a6b72",
+  fiyat: "#8a6200",
+};
+const QUOTES = 2;
+
+const COLS: Record<number, string> = {
+  2: "@min-[440px]:grid-cols-2",
+  3: "@min-[440px]:grid-cols-2 @min-[640px]:grid-cols-3",
+  4: "@min-[440px]:grid-cols-2",
+  5: "@min-[440px]:grid-cols-2 @min-[640px]:grid-cols-3",
+  6: "@min-[440px]:grid-cols-2 @min-[640px]:grid-cols-3",
+};
+const LEAD: Record<number, string> = { 3: "@min-[440px]:row-span-2 @min-[640px]:row-span-1", 5: "@min-[440px]:row-span-2" };
+
+const lowOf = (r: ReasonCount) => r.lowStar?.count ?? 0;
+const named = (r: ReasonCount) => r.count + lowOf(r);
+
 export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | undefined; phase: Phase }) {
-  const [pick, setPick] = useState<ReasonId>("iade");
   if (!step) return null;
   const s = kit.signals;
   if (!s) {
@@ -23,11 +43,10 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
       </section>
     );
   }
-  const cur = s.reasons.find((r) => r.id === pick) ?? s.reasons[0];
   const lowStarRead = s.reasons[0]?.lowStar?.of ?? 0;
-  const named = (r: (typeof s.reasons)[number]) => r.count + (r.lowStar?.count ?? 0);
-  const ranked = [...s.reasons].sort((a, b) => named(b) - named(a));
-  const max = Math.max(1, ...s.reasons.map(named));
+  const shown = s.reasons.filter((r) => named(r) > 0).sort((a, b) => named(b) - named(a));
+  const quiet = s.reasons.filter((r) => named(r) === 0);
+  const max = Math.max(1, ...shown.map(named));
   return (
     <section aria-labelledby="signals-title" className="flex-none rounded-[14px] border border-rule bg-sheet">
       <div className="flex items-center gap-x-3 border-b border-rule px-4 py-2 sm:px-5">
@@ -42,54 +61,59 @@ export function SignalsStrip({ kit, step, phase }: { kit: Kit; step: Step | unde
           {lowStarRead ? `${s.reviewCount} + ${lowStarRead} düşük puanlı yorumda sayıldı` : `${s.reviewCount} yorumda sayıldı`}
         </span>
       </div>
-      <div className="grid gap-x-5 gap-y-3 px-4 py-3 sm:grid-cols-[minmax(200px,250px)_minmax(0,1fr)] sm:px-5">
-        <div role="group" aria-label="Nedenler" className="grid grid-cols-2 gap-x-3 gap-y-0.5 self-start sm:grid-cols-1">
-          {ranked.map((r) => {
-            const on = r.id === cur.id;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setPick(r.id)}
-                className={`-mx-2 grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-[8px] px-2 py-1.5 text-left text-[0.84rem] transition-[background-color,box-shadow] duration-150 ${
-                  on ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : "hover:bg-paper"
-                } ${named(r) === 0 ? "text-ink-3" : ""}`}
-              >
-                <Icon name={REASON_ICON[r.id] ?? "dot"} className={`h-4 w-4 ${named(r) && on ? "text-complaint" : ""}`} />
-                <span className={`truncate ${on ? "font-semibold" : "font-medium"}`}>{r.label}</span>
-                <span className="num text-[0.8rem] font-semibold">{named(r)}</span>
-                <span className="col-start-2 col-end-4 block h-[3px] overflow-hidden rounded-full bg-rule" aria-hidden>
-                  <span
-                    className={`block h-full rounded-full transition-[width] duration-300 ${on ? "bg-complaint" : "bg-ink-3"}`}
-                    style={{ width: `${(named(r) / max) * 100}%` }}
-                  />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <div aria-live="polite" className="min-w-0 border-rule text-[0.84rem] leading-[1.5] max-sm:border-t max-sm:pt-3 sm:border-l sm:pl-5">
-          <p className="flex items-center gap-1.5 font-semibold">
-            <Icon name={REASON_ICON[cur.id] ?? "dot"} className="h-4 w-4 text-complaint" />
-            {cur.phrase}
-          </p>
-          {cur.quotes.length ? (
-            <ul className="mt-2 space-y-1.5">
-              {cur.quotes.map((q) => (
-                <li key={q.textId}>
-                  <q className="mark">{q.quote}</q>{" "}
-                  <a href={q.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-[0.75rem] whitespace-nowrap text-ink-3 underline decoration-rule-strong underline-offset-2 hover:text-ink">
-                    {siteMeta(q.site).name}
-                    {arrow}
-                  </a>
+      <div className="@container px-4 py-3 sm:px-5">
+        {shown.length === 0 ? (
+          <p className="text-[0.84rem] text-ink-3">Yorumlarda iade ya da şikâyet nedeni öne çıkmadı.</p>
+        ) : (
+          <ul aria-label="Nedenler" className={`grid grid-cols-1 gap-2 ${COLS[shown.length] ?? ""}`}>
+            {shown.map((r, i) => {
+              const tone = TONE[r.id] ?? "var(--complaint)";
+              const lead = i === 0 ? LEAD[shown.length] : undefined;
+              return (
+                <li key={r.id} className={`min-w-0 rounded-[10px] px-3 pt-2.5 pb-3 ${lead ?? ""}`} style={{ background: `color-mix(in oklab, ${tone} 12%, var(--sheet))` }}>
+                  <p className="flex items-center gap-1.5 text-[0.86rem] font-semibold">
+                    <span className="flex-none" style={{ color: tone }}>
+                      <Icon name={REASON_ICON[r.id] ?? "dot"} className="h-4 w-4" />
+                    </span>
+                    <span className="truncate">{r.label}</span>
+                    <span className="num ml-auto text-[0.95rem] font-bold" title={r.phrase}>
+                      {named(r)}
+                    </span>
+                  </p>
+                  <span className="mt-1.5 block h-[3px] overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${tone} 26%, var(--sheet))` }} aria-hidden>
+                    <span className="block h-full rounded-full" style={{ width: `${(named(r) / max) * 100}%`, background: tone }} />
+                  </span>
+                  {lowStarRead > 0 && (
+                    <p className="num mt-1 text-[0.74rem] text-ink-2">
+                      {r.count} + {lowOf(r)} düşük puanlı yorumda
+                    </p>
+                  )}
+                  {r.quotes.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-[0.8rem] leading-[1.45]">
+                      {r.quotes.slice(0, lead ? QUOTES + 1 : QUOTES).map((q) => (
+                        <li key={q.textId}>
+                          <q>{q.quote}</q>{" "}
+                          <a
+                            href={q.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[0.72rem] whitespace-nowrap text-ink-2 underline decoration-rule-strong underline-offset-2 hover:text-ink"
+                          >
+                            {siteMeta(q.site).name}
+                            {arrow}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-ink-3">Bu nedeni anan yorum yok.</p>
-          )}
-        </div>
+              );
+            })}
+          </ul>
+        )}
+        {shown.length > 0 && quiet.length > 0 && (
+          <p className="mt-2 text-[0.78rem] text-ink-3">Hiçbir yorumda geçmeyen: {quiet.map((r) => r.label).join(", ")}.</p>
+        )}
       </div>
     </section>
   );
