@@ -282,8 +282,10 @@ function Waiting({ step, text }: { step: Step; text: string }) {
   );
 }
 
+const startedAt = (c: ToolCall) => c.at - (c.ms ?? 0);
+
 function CallLog({ kit, live }: { kit: Kit; live: boolean }) {
-  const calls = kit.calls ?? [];
+  const calls = [...(kit.calls ?? [])].sort((a, b) => startedAt(a) - startedAt(b));
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
   const t = usageTotals(calls);
@@ -343,7 +345,7 @@ function CallLog({ kit, live }: { kit: Kit; live: boolean }) {
 function CallRow({ c, start, step }: { c: ToolCall; start: number; step: string }) {
   return (
     <tr className={`border-b border-rule/70 align-top last:border-b-0 ${c.ok ? "" : "text-complaint"}`}>
-      <td className="num py-1.5 pr-3 pl-4 text-ink-3">+{secs(c.at - start)}</td>
+      <td className="num py-1.5 pr-3 pl-4 text-ink-3">+{secs(startedAt(c) - start)}</td>
       <td className="py-1.5 pr-3 font-semibold">{c.tool}</td>
       <td className="max-w-[360px] py-1.5 pr-3">
         <span>{c.what}</span>
