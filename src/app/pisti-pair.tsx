@@ -180,3 +180,17 @@ function Face({
     </div>
   );
 }
+
+export function CardIndex({ price, mono, logo, flipped }: { price: string; mono?: string; logo?: string | null; flipped?: boolean }) {
+  return (
+    <div className={`flex items-center gap-1.5 text-[0.78rem] font-semibold ${flipped ? "rotate-180 self-end" : ""}`} aria-hidden>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt="" className="h-3.5 w-3.5 object-contain" />
+      ) : (
+        <span className="text-ink-2">{mono}</span>
+      )}
+      <span className="num">{price}</span>
+    </div>
+  );
+}
