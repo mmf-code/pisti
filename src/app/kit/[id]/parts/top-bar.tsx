@@ -30,8 +30,8 @@ export function TopBar({ kit, live, elapsed }: { kit: Kit; live: boolean; elapse
   const pdfReady = kit.status !== "running" && Boolean(kit.product);
 
   return (
-    <header className="relative z-20 bg-ink text-sheet">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 lg:h-14 lg:flex-nowrap lg:py-0">
+    <header className="relative z-20 bg-ink text-sheet on-ink">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3 lg:h-16 lg:flex-nowrap lg:py-0">
         <Wordmark />
         <div className="order-3 w-full lg:order-none lg:w-auto lg:max-w-[600px] lg:flex-1">
           <LinkBar variant="bar" initial={kit.inputUrl} />

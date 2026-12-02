@@ -168,7 +168,7 @@ export function AskPanel({
         <motion.aside
           id={ASK_PANEL_ID}
           aria-label="Pişti ajanı"
-          className="fixed inset-x-0 top-0 bottom-11 z-[35] flex flex-col border-ink bg-paper shadow-[-22px_0_44px_-28px_rgb(23_32_27/0.55)] sm:left-auto sm:w-[440px] sm:border-l lg:top-14"
+          className="fixed inset-x-0 top-0 bottom-11 z-[35] flex flex-col border-ink bg-paper shadow-[-22px_0_44px_-28px_rgb(23_32_27/0.55)] sm:left-auto sm:w-[440px] sm:border-l lg:top-16"
           initial={reduce ? { opacity: 0 } : { x: "100%" }}
           animate={reduce ? { opacity: 1 } : { x: 0 }}
           exit={reduce ? { opacity: 0, transition: { duration: 0.12 } } : { x: "100%", transition: { duration: 0.2, ease: EASE } }}

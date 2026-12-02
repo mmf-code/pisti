@@ -89,6 +89,17 @@ p {
   border-radius: 4px;
 }
 
+/*
+  On the ink bars an ink ring would vanish, so it turns paper-white there.
+  The bar's text field marks focus with its own border, and the light dropdown keeps the ink ring.
+*/
+.on-ink :focus-visible:not(input) {
+  outline-color: var(--sheet);
+}
+.on-ink [role="listbox"] :focus-visible {
+  outline-color: var(--ink);
+}
+
 ::selection {
   background: var(--marker);
   color: var(--ink);

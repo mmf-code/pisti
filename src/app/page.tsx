@@ -5,6 +5,11 @@ import { ExampleKits } from "./example-kits";
 import { Hero } from "./hero";
 import { Wordmark } from "./wordmark";
 
+const NAV = [
+  { name: "Hazır kitler", href: "#hazir-kitler" },
+  { name: "Nasıl çalışır", href: "#nasil-calisir" },
+];
+
 const STEPS = [
   {
     name: "Linkinizi verirsiniz",
@@ -47,27 +52,38 @@ export default function Home() {
   const pair = heroPair();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-ink text-sheet">
-        <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6">
-          <Wordmark />
-          <nav aria-label="Sayfa bölümleri" className="flex items-center gap-5 text-sm">
-            <a href="#hazir-kitler" className="hidden text-[#d7ddd8] hover:text-sheet sm:inline">
-              Hazır kitler
+      <header className="sticky top-0 z-40 bg-ink text-sheet on-ink">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-4 sm:h-[72px] sm:gap-6 sm:px-6">
+          <div className="flex items-center gap-5">
+            <Wordmark size="lg" />
+            <p className="hidden border-l border-[#3a4640] pl-5 text-[0.82rem] leading-[1.3] text-[#b8c2bb] lg:block">
+              <span className="block text-[#d7ddd8]">{BRAND.team} ekibinden</span>
+              Buildathon &apos;26
+            </p>
+          </div>
+          <nav aria-label="Sayfa bölümleri" className="ml-auto flex items-center gap-7">
+            <ul className="hidden items-center gap-7 text-[0.95rem] md:flex">
+              {NAV.map((n) => (
+                <li key={n.href}>
+                  <a href={n.href} className="rounded-[4px] text-[#d7ddd8] transition-colors duration-150 hover:text-sheet">
+                    {n.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a href="#tara" className="btn h-11 bg-sheet text-ink hover:bg-[#e4e9e3]">
+              Linkinizi yapıştırın
             </a>
-            <a href="#nasil-calisir" className="hidden text-[#d7ddd8] hover:text-sheet sm:inline">
-              Nasıl çalışır
-            </a>
-            <span className="text-[#b8c2bb]">{BRAND.team} ekibinden</span>
           </nav>
         </div>
       </header>
 
       <main className="flex-1 overflow-x-clip">
-        <section id="tara" className="mx-auto grid max-w-[1240px] scroll-mt-4 items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:gap-14 lg:pt-20 lg:pb-24">
+        <section id="tara" className="mx-auto grid max-w-[1240px] scroll-mt-[88px] items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:gap-14 lg:pt-20 lg:pb-24">
           <Hero pair={pair} pool={marketPool()} offers={heroOffers()} />
         </section>
 
-        <section id="hazir-kitler" aria-labelledby="kits-title" className="scroll-mt-4 border-t border-ink bg-sheet">
+        <section id="hazir-kitler" aria-labelledby="kits-title" className="scroll-mt-[88px] border-t border-ink bg-sheet">
           <div className="mx-auto max-w-[1240px] px-4 py-14 sm:px-6">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <h2 id="kits-title" className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-bold tracking-[-0.02em]">
@@ -83,7 +99,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="nasil-calisir" aria-labelledby="how-title" className="card-back scroll-mt-4 text-kitchen-ink">
+        <section id="nasil-calisir" aria-labelledby="how-title" className="card-back scroll-mt-[88px] text-kitchen-ink">
           <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-6">
             <h2 id="how-title" className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-bold tracking-[-0.02em] text-sheet">
               Nasıl çalışır
