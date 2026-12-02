@@ -1,10 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { DEFAULT_DEPTH, DEPTH_ORDER, DEPTHS, parseDepth, reviewsPerShop, type Depth } from "@/lib/depth";
 import { SAMPLE_LINKS } from "@/lib/samples";
-import type { Suggestion } from "@/lib/suggest";
 
 const DEPTH_KEY = "pisti-depth";
 let depthMemory: Depth | null = null;
@@ -41,15 +40,7 @@ const DEPTH_HINT: Record<Depth, string> = {
   high: "En çok yorum, en uzun süre.",
 };
 
-type Pick = { url: string; label: string; sub: string; imageUrl?: string | null; sample?: boolean };
-
-const tl = (n: number) => `${Math.round(n).toLocaleString("tr-TR")} TL`;
-const fromSuggestion = (s: Suggestion): Pick => ({
-  url: s.url,
-  label: s.name,
-  sub: [s.price != null ? `en ucuz ${tl(s.price)}` : "", s.sellers ? `${s.sellers} satıcı` : ""].filter(Boolean).join(" · "),
-  imageUrl: s.imageUrl,
-});
+type Sample = (typeof SAMPLE_LINKS)[number];
 
 const norm = (t: string) =>
   t
@@ -96,9 +87,7 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [remote, setRemote] = useState<{ q: string; items: Suggestion[] } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [picks, setPicks] = useState<Sample[] | null>(null);
   const [active, setActive] = useState(-1);
   const [depth, setDepth] = useDepth();
   const formRef = useRef<HTMLFormElement>(null);
@@ -107,54 +96,19 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
   const listId = useId();
   const hero = variant === "hero";
 
-  const query = value.trim();
-  const byName = query.length >= 2 && !looksLikeUrl(query);
-
-  const picks = useMemo<Pick[]>(() => {
-    if (!byName) return [];
-    const samples = SAMPLE_LINKS.map((s) => [s, score(query, s.label)] as const)
-      .filter(([, sc]) => sc > 0.45)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([s]): Pick => ({ url: s.url, label: s.label, sub: s.site, sample: true }));
-    return [...samples, ...(remote?.items ?? []).map(fromSuggestion)].slice(0, 8);
-  }, [byName, query, remote]);
-
   useEffect(() => {
-    if (!open || !byName) return;
-    const ctl = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/suggest?q=${encodeURIComponent(query)}`, { signal: ctl.signal });
-        const data = await res.json().catch(() => ({}));
-        setRemote({ q: query, items: Array.isArray(data.items) ? data.items : [] });
-      } catch {
-      } finally {
-        if (!ctl.signal.aborted) setLoading(false);
-      }
-    }, 280);
-    return () => {
-      clearTimeout(timer);
-      ctl.abort();
-    };
-  }, [open, byName, query]);
-
-  const listShown = open && byName;
-
-  useEffect(() => {
-    if (!listShown) return;
+    if (!picks) return;
     const close = (e: PointerEvent) => {
-      if (!formRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!formRef.current?.contains(e.target as Node)) setPicks(null);
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
-  }, [listShown]);
+  }, [picks]);
 
   async function start(url: string) {
     setBusy(true);
     setError(null);
-    setOpen(false);
+    setPicks(null);
     try {
       const res = await fetch("/api/kits", {
         method: "POST",
@@ -186,18 +140,18 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
       setValue(ranked[0][0].url);
       return void start(ranked[0][0].url);
     }
-    setOpen(true);
-    setActive(picks.length ? 0 : -1);
+    setActive(-1);
+    setPicks(ranked.slice(0, 5).map(([s]) => s));
   }
 
-  function choose(p: Pick) {
-    setValue(p.url);
-    void start(p.url);
+  function choose(s: Sample) {
+    setValue(s.url);
+    void start(s.url);
   }
 
   function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!listShown) return;
-    if (e.key === "Escape") return setOpen(false);
+    if (!picks) return;
+    if (e.key === "Escape") return setPicks(null);
     if (!picks.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -226,27 +180,24 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
           <input
             id={inputId}
             type="text"
-            inputMode="search"
+            inputMode="url"
             autoComplete="off"
             spellCheck={false}
             aria-label={hero ? undefined : "Ürün linki ya da adı"}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${inputId}-err` : undefined}
-            aria-expanded={listShown}
-            aria-controls={listShown ? listId : undefined}
-            aria-activedescendant={listShown && active > -1 ? `${listId}-${active}` : undefined}
+            aria-expanded={Boolean(picks)}
+            aria-controls={picks ? listId : undefined}
             aria-autocomplete="list"
             role="combobox"
             value={value}
             onChange={(e) => {
               setValue(e.target.value);
-              setOpen(true);
-              setActive(-1);
+              setPicks(null);
               setError(null);
             }}
-            onFocus={() => setOpen(true)}
             onKeyDown={onKey}
-            placeholder={hero ? "Linki yapıştırın ya da ürün adını yazın" : "Ürün linki ya da adı"}
+            placeholder={hero ? "https://www.markaniz.com/urun" : "Ürün linki ya da adı"}
             className={`min-w-0 ${hero ? "sm:flex-1" : "flex-1"} outline-none transition-colors ${field}`}
           />
           <button type="submit" className={button} disabled={busy || !value.trim()}>
@@ -254,41 +205,26 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
           </button>
         </div>
 
-        {listShown && (
+        {picks && (
           <div
             id={listId}
             role="listbox"
-            className="absolute right-0 left-0 z-30 mt-2 max-h-[min(26rem,60vh)] overflow-y-auto rounded-[12px] border border-rule bg-sheet p-1.5 text-ink shadow-[0_16px_40px_-16px_rgb(23_32_27/0.45)]"
+            className="absolute right-0 left-0 z-30 mt-2 rounded-[12px] border border-rule bg-sheet p-1.5 text-ink shadow-[0_16px_40px_-16px_rgb(23_32_27/0.45)]"
           >
-            <p className="px-2.5 pt-1.5 pb-1 text-[0.82rem] text-ink-2" aria-live="polite">
-              {picks.length
-                ? `"${query}" için bulunan ürünler`
-                : loading || remote?.q !== query
-                  ? "Ürünler aranıyor"
-                  : "Bu adla bir ürün bulunamadı. Ürünün linkini yapıştırın."}
+            <p className="px-2.5 pt-1.5 pb-1 text-[0.82rem] text-ink-2">
+              {picks.length ? `"${value.trim()}" ile eşleşen örnek ürünler` : "Bu adla bir ürün bulunamadı. Ürünün linkini yapıştırın."}
             </p>
-            {picks.map((p, i) => (
+            {picks.map((s, i) => (
               <button
-                key={p.url}
-                id={`${listId}-${i}`}
+                key={s.url}
                 type="button"
                 role="option"
                 aria-selected={i === active}
-                onClick={() => choose(p)}
-                className={`flex w-full items-center gap-3 rounded-[8px] px-2.5 py-2 text-left ${i === active ? "bg-paper" : "hover:bg-paper"}`}
+                onClick={() => choose(s)}
+                className={`flex w-full items-baseline justify-between gap-3 rounded-[8px] px-2.5 py-2 text-left ${i === active ? "bg-paper" : "hover:bg-paper"}`}
               >
-                {!p.sample && (
-                  <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-rule bg-white">
-                    {p.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element -- Akakçe's CDN, not in next.config images
-                      <img src={p.imageUrl} alt="" loading="lazy" className="size-full object-contain" />
-                    )}
-                  </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{p.label}</span>
-                  <span className="block truncate text-[0.82rem] text-ink-2">{p.sample ? `Örnek ürün · ${p.sub}` : p.sub}</span>
-                </span>
+                <span className="font-semibold">{s.label}</span>
+                <span className="text-[0.82rem] text-ink-2">{s.site}</span>
               </button>
             ))}
           </div>
@@ -334,7 +270,7 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
                   onClick={() => {
                     setValue(s.url);
                     setError(null);
-                    setOpen(false);
+                    setPicks(null);
                   }}
                   className="inline-flex min-h-[40px] items-baseline gap-1.5 rounded-full border border-rule bg-sheet px-3.5 py-2 text-sm transition-colors hover:border-ink-2"
                 >
