@@ -48,6 +48,17 @@ export type SourceTrail = {
   note?: string;
 };
 
+export type ToolCall = {
+  at: number;
+  step?: StepId;
+  tool: "Scrape.do" | "Wiro" | "fal";
+  what: string;
+  target: string;
+  ms: number | null;
+  ok: boolean;
+  meta?: string;
+};
+
 export type Kit = {
   id: string;
   createdAt: number;
@@ -66,6 +77,7 @@ export type Kit = {
     rating: number | null;
     ratingCount: number | null;
     facts: string[];
+    fromLink?: boolean;
   };
   offers: Offer[];
   market?: {
@@ -91,6 +103,7 @@ export type Kit = {
   };
   media: { image: MediaJob; video: MediaJob };
   sources: SourceTrail[];
+  calls?: ToolCall[];
   errors: string[];
 };
 
@@ -116,6 +129,7 @@ export function newKit(id: string, inputUrl: string): Kit {
     offers: [],
     media: { image: { status: "pending" }, video: { status: "pending" } },
     sources: [],
+    calls: [],
     errors: [],
   };
 }

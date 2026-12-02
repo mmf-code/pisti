@@ -5,6 +5,7 @@ import { BRAND } from "./brand";
 import type { Insight, Kit, Offer, SourceTrail } from "./kit";
 import { fmtTL } from "./market";
 import { fetchPublicBytes } from "./safe-fetch";
+import { usageLine, usageTotals } from "./usage";
 
 const FONT_DIR = path.join(process.cwd(), "src/assets/fonts");
 let fontsReady = false;
@@ -299,7 +300,8 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
 
         <View style={s.section}>
           <Text style={s.h2}>Kaynak izi</Text>
-          <Text style={[s.muted, { marginBottom: 6 }]}>Bu sayfaların hepsi kit hazırlanırken Scrape.do ile canlı çekildi.</Text>
+          <Text style={[s.muted, { marginBottom: 2 }]}>Bu sayfaların hepsi kit hazırlanırken Scrape.do ile canlı çekildi.</Text>
+          {kit.calls?.length ? <Text style={[s.muted, { marginBottom: 6 }]}>Araç kullanımı: {usageLine(usageTotals(kit.calls))}</Text> : <View style={{ marginBottom: 6 }} />}
           <View style={s.row}>
             <Text style={[s.th, { width: "20%" }]}>Ne için</Text>
             <Text style={[s.th, { width: "16%" }]}>Site</Text>

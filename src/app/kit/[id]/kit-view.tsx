@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@/lib/brand";
-import type { Insight, Kit, Offer, SourceTrail, Step } from "@/lib/kit";
+import type { Insight, Kit, Offer, SourceTrail, Step, ToolCall } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
+import { usageTotals } from "@/lib/usage";
 
 const POLL_MS = 1500;
 
@@ -67,6 +68,7 @@ export function KitView({ initial }: { initial: Kit }) {
 
       <ProductHead kit={kit} live={live} totalMs={totalMs} />
       <StepStrip steps={kit.steps} now={now} />
+      <CallLog kit={kit} live={live} />
 
       <Section title="Pazar kartı" meta={kit.market ? `${kit.market.siteCount} siteden canlı okundu` : undefined}>
         <MarketCard kit={kit} step={step("sources")} />
@@ -155,6 +157,11 @@ function ProductHead({ kit, live, totalMs }: { kit: Kit; live: boolean; totalMs:
               </dd>
             </div>
           </dl>
+        )}
+        {p?.fromLink && (
+          <p className="mt-3 max-w-[64ch] text-[0.92rem] text-ink-2">
+            Bu mağazanın sayfası yalnızca tarayıcıda yükleniyor, fiyatı okunamadı. Ürün linkten tanındı; bilgi, fotoğraf ve yorumlar eşleşen sitelerden alındı.
+          </p>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <a
@@ -272,6 +279,80 @@ function Waiting({ step, text }: { step: Step; text: string }) {
       <StatusGlyph status={step.status === "running" ? "running" : "pending"} />
       <p>{text}</p>
     </div>
+  );
+}
+
+function CallLog({ kit, live }: { kit: Kit; live: boolean }) {
+  const calls = kit.calls ?? [];
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(true);
+  const t = usageTotals(calls);
+  const stepLabel = (id?: Step["id"]) => kit.steps.find((x) => x.id === id)?.label ?? "";
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !live) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) el.scrollTop = el.scrollHeight;
+  }, [calls.length, live]);
+
+  return (
+    <section aria-labelledby="calls-title" className="border-b border-rule py-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 id="calls-title" className="font-display text-[1.25rem] font-semibold">
+          Araç çağrıları
+        </h2>
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-ink-2">
+          <span className="num"><strong className="font-semibold text-ink">Scrape.do</strong> {t.scrapes} istek, {t.credits} kredi</span>
+          <span className="num"><strong className="font-semibold text-ink">Wiro</strong> {t.wiroCalls} çağrı, {t.tokens.toLocaleString("tr-TR")} token</span>
+          <span className="num"><strong className="font-semibold text-ink">fal</strong> {t.falJobs} iş</span>
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="calls-list" className="text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+            {open ? "Gizle" : "Göster"}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div id="calls-list" ref={box} className="mt-4 max-h-[340px] overflow-auto rounded-[10px] border border-rule bg-sheet">
+          {calls.length === 0 ? (
+            <p className="p-4 text-sm text-ink-2">{live ? "İlk çağrı bekleniyor." : "Bu kit için çağrı kaydı yok."}</p>
+          ) : (
+            <table className="w-full min-w-[720px] border-collapse text-left text-[0.86rem]">
+              <caption className="sr-only">Kit hazırlanırken yapılan araç çağrıları, sırasıyla</caption>
+              <thead className="sticky top-0 bg-sheet">
+                <tr className="border-b border-rule text-[0.78rem] text-ink-2">
+                  <th scope="col" className="py-2 pr-3 pl-4 font-medium">An</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Araç</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">İş</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Adım</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Süre</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Ayrıntı</th>
+                </tr>
+              </thead>
+              <tbody>
+                {calls.map((c, i) => (
+                  <CallRow key={i} c={c} start={kit.createdAt} step={stepLabel(c.step)} />
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CallRow({ c, start, step }: { c: ToolCall; start: number; step: string }) {
+  return (
+    <tr className={`border-b border-rule/70 align-top last:border-b-0 ${c.ok ? "" : "text-complaint"}`}>
+      <td className="num py-1.5 pr-3 pl-4 text-ink-3">+{secs(c.at - start)}</td>
+      <td className="py-1.5 pr-3 font-semibold">{c.tool}</td>
+      <td className="max-w-[360px] py-1.5 pr-3">
+        <span>{c.what}</span>
+        <span className={`block truncate ${c.ok ? "text-ink-2" : ""}`} title={c.target}>{c.target}</span>
+      </td>
+      <td className="py-1.5 pr-3 text-ink-2">{step}</td>
+      <td className="num py-1.5 pr-3 text-right">{c.ms != null ? secs(c.ms) : ""}</td>
+      <td className={`num py-1.5 pr-4 ${c.ok ? "text-ink-2" : ""}`}>{c.meta}</td>
+    </tr>
   );
 }
 
