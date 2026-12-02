@@ -149,7 +149,7 @@ function ProductHead({ kit, live, totalMs }: { kit: Kit; live: boolean; totalMs:
               </div>
             )}
             <div>
-              <dt className="inline">Girdi linki </dt>
+              <dt className="inline">Sizin sayfanız </dt>
               <dd className="inline">
                 <a href={kit.inputUrl} target="_blank" rel="noreferrer" className="underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
                   {p.sourceSite}
@@ -396,11 +396,11 @@ function PriceRuler({ offers, market }: { offers: Offer[]; market: NonNullable<K
 
   return (
     <figure className="mt-8">
-      <div className="relative h-[178px] select-none" role="img" aria-label={`Fiyat cetveli: ${fmtTL(min)} ile ${fmtTL(max)} arası, ortanca ${fmtTL(median)}${sourcePrice ? `, bu link ${fmtTL(sourcePrice)}` : ""}`}>
+      <div className="relative h-[178px] select-none" role="img" aria-label={`Fiyat cetveli: ${fmtTL(min)} ile ${fmtTL(max)} arası, ortanca ${fmtTL(median)}${sourcePrice ? `, sizin fiyatınız ${fmtTL(sourcePrice)}` : ""}`}>
         {sourcePrice != null && (
           <div className="absolute top-0 bottom-[54px]" style={{ left: `${pos(sourcePrice)}%` }}>
             <div className={`absolute top-0 whitespace-nowrap rounded-[6px] bg-marker px-2.5 py-1 text-[0.95rem] font-semibold text-ink ${labelShift(pos(sourcePrice))}`}>
-              Bu link <span className="num">{fmtTL(sourcePrice)}</span>
+              Sizin fiyatınız <span className="num">{fmtTL(sourcePrice)}</span>
             </div>
             <div className="absolute top-[30px] bottom-0 w-[2px] -translate-x-1/2 bg-ink" />
           </div>
@@ -457,9 +457,9 @@ function OfferTable({ offers }: { offers: Offer[] }) {
             <tr key={i} className={`border-b border-rule ${o.outlier ? "text-ink-3" : ""}`}>
               <td className="py-2.5 pr-4">
                 <span className="font-medium">{o.site}</span>
-                {o.isSource && <span className="ml-2 rounded-[4px] bg-marker px-1.5 py-0.5 text-[0.75rem] font-semibold text-ink">bu link</span>}
+                {o.isSource && <span className="ml-2 rounded-[4px] bg-marker px-1.5 py-0.5 text-[0.75rem] font-semibold text-ink">sizin sayfanız</span>}
               </td>
-              <td className="py-2.5 pr-4 text-ink-2">{o.isSource ? "Girdi linki" : (o.seller ?? "Ürün sayfası")}</td>
+              <td className="py-2.5 pr-4 text-ink-2">{o.isSource ? "Sizin sayfanız" : (o.seller ?? "Ürün sayfası")}</td>
               <td className="num py-2.5 pr-4 text-right font-semibold">
                 {o.price ? fmtTL(o.price) : <span className="font-normal text-ink-3">okunamadı</span>}
                 {o.outlier && <span className="block text-[0.75rem] font-normal">hesaba katılmadı</span>}
@@ -515,7 +515,7 @@ function InsightItem({ it }: { it: Insight }) {
     <li className="border-b border-rule py-4 last:border-b-0">
       <p className="font-semibold">{it.title}</p>
       <p className="mt-1 text-[0.95rem] text-ink-2">{it.detail}</p>
-      <p className="num mt-1 text-[0.8rem] text-ink-3">{it.mentions} metinde geçiyor</p>
+      <p className="num mt-1 text-[0.8rem] text-ink-3">{it.mentions} metinde geçiyor, {it.evidence.length} alıntı sayfada doğrulandı</p>
       <ul className="mt-3 space-y-2.5">
         {it.evidence.map((e, i) => (
           <li key={i}>
@@ -536,12 +536,14 @@ function CopyBlock({ kit, step }: { kit: Kit; step: Step }) {
   const c = kit.copy;
   const [copied, setCopied] = useState(false);
   if (!c) return <Waiting step={step} text="Wiro, müşteri sesine göre ürün sayfası metnini yazıyor." />;
-  const plain = [c.title, "", c.shortDescription, "", ...c.bullets.map((b) => `- ${b}`), "", c.faq.question, c.faq.answer].join("\n");
+  const plain = [c.title, c.shortDescription, c.bullets.map((b) => `- ${b}`).join("\n"), c.faq.question && `${c.faq.question}\n${c.faq.answer}`]
+    .filter(Boolean)
+    .join("\n\n");
   return (
     <div className="arrive">
       <div className="rounded-[12px] border border-rule bg-sheet p-5 sm:p-6">
         <p className="font-display text-[1.3rem] font-semibold leading-snug">{c.title}</p>
-        <p className="mt-3 text-[0.98rem]">{c.shortDescription}</p>
+        {c.shortDescription && <p className="mt-3 text-[0.98rem]">{c.shortDescription}</p>}
         <ul className="mt-4 space-y-1.5 text-[0.95rem]">
           {c.bullets.map((b, i) => (
             <li key={i} className="grid grid-cols-[1rem_1fr]">
@@ -550,10 +552,12 @@ function CopyBlock({ kit, step }: { kit: Kit; step: Step }) {
             </li>
           ))}
         </ul>
-        <div className="mt-5 border-t border-rule pt-4">
-          <p className="font-semibold">{c.faq.question}</p>
-          <p className="mt-1 text-[0.95rem] text-ink-2">{c.faq.answer}</p>
-        </div>
+        {c.faq.question && (
+          <div className="mt-5 border-t border-rule pt-4">
+            <p className="font-semibold">{c.faq.question}</p>
+            <p className="mt-1 text-[0.95rem] text-ink-2">{c.faq.answer}</p>
+          </div>
+        )}
       </div>
       <button
         type="button"
@@ -631,7 +635,7 @@ function MediaPlaceholder({ step, text }: { step: Step; text: string }) {
 }
 
 const ROLE_TEXT: Record<SourceTrail["role"], string> = {
-  input: "Girdi linki",
+  input: "Sizin sayfanız",
   search: "Arama sayfası",
   product: "Ürün sayfası",
   aggregator: "Fiyat karşılaştırma",

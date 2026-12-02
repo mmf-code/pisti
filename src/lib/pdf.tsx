@@ -93,8 +93,8 @@ function Ruler({ offers, market }: { offers: Offer[]; market: NonNullable<Kit["m
     <View style={{ height: 96, marginTop: 10, position: "relative" }}>
       {sourcePrice != null && (
         <>
-          <View style={{ position: "absolute", top: 0, left: end(x(sourcePrice), 90), width: 90, backgroundColor: C.marker, borderRadius: 3, paddingVertical: 2 }}>
-            <Text style={{ fontWeight: 600, fontSize: 8.5, textAlign: "center" }}>Bu link {fmtTL(sourcePrice)}</Text>
+          <View style={{ position: "absolute", top: 0, left: end(x(sourcePrice), 130), width: 130, backgroundColor: C.marker, borderRadius: 3, paddingVertical: 2 }}>
+            <Text style={{ fontWeight: 600, fontSize: 8.5, textAlign: "center" }}>Sizin fiyatınız {fmtTL(sourcePrice)}</Text>
           </View>
           <View style={{ position: "absolute", top: 17, left: x(sourcePrice) - 0.75, width: 1.5, height: 46, backgroundColor: C.ink }} />
         </>
@@ -133,7 +133,7 @@ function VoiceBlock({ title, color, items }: { title: string; color: string; ite
       {items.map((it, i) => (
         <View key={i} style={{ marginTop: 6, paddingLeft: 11 }}>
           <Text style={{ fontWeight: 600 }}>
-            {it.title} <Text style={{ fontWeight: 400, color: C.ink3, fontSize: 8 }}>({it.mentions} metinde geçiyor)</Text>
+            {it.title} <Text style={{ fontWeight: 400, color: C.ink3, fontSize: 8 }}>({it.mentions} metinde geçiyor, {it.evidence.length} alıntı doğrulandı)</Text>
           </Text>
           <Text style={s.muted}>{it.detail}</Text>
           {it.evidence.map((e, j) => (
@@ -150,7 +150,7 @@ function VoiceBlock({ title, color, items }: { title: string; color: string; ite
   );
 }
 
-const ROLE: Record<SourceTrail["role"], string> = { input: "Girdi linki", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevaplar" };
+const ROLE: Record<SourceTrail["role"], string> = { input: "Sizin sayfanız", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevaplar" };
 
 function shortUrl(u: string, max = 70) {
   try {
@@ -216,9 +216,9 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
                   <View key={i} style={s.row} wrap={false}>
                     <Text style={[s.td, { width: "34%", fontWeight: 600, color: o.outlier ? C.ink3 : C.ink }]}>
                       {o.site}
-                      {o.isSource ? "  (bu link)" : ""}
+                      {o.isSource ? "  (sizin sayfanız)" : ""}
                     </Text>
-                    <Text style={[s.td, { width: "28%", color: C.ink2 }]}>{o.isSource ? "Girdi linki" : (o.seller ?? "Ürün sayfası")}</Text>
+                    <Text style={[s.td, { width: "28%", color: C.ink2 }]}>{o.isSource ? "Sizin sayfanız" : (o.seller ?? "Ürün sayfası")}</Text>
                     <Text style={[s.td, { width: "22%", textAlign: "right", fontWeight: 600, color: o.outlier ? C.ink3 : C.ink }]}>
                       {o.price ? fmtTL(o.price) : "okunamadı"}
                       {o.outlier ? " *" : ""}
@@ -253,17 +253,19 @@ function KitDoc({ kit, kitUrl, productImg, sceneImg }: { kit: Kit; kitUrl: strin
           {c ? (
             <View style={{ borderWidth: 0.5, borderColor: C.rule, borderRadius: 6, padding: 10, backgroundColor: C.paper }}>
               <Text style={{ fontWeight: 600, fontSize: 11.5 }}>{c.title}</Text>
-              <Text style={{ marginTop: 5 }}>{c.shortDescription}</Text>
+              {c.shortDescription ? <Text style={{ marginTop: 5 }}>{c.shortDescription}</Text> : null}
               {c.bullets.map((b, i) => (
                 <View key={i} style={[s.row, { marginTop: 3 }]}>
                   <Text style={{ width: 10, color: C.ink3 }}>–</Text>
                   <Text style={{ flex: 1 }}>{b}</Text>
                 </View>
               ))}
-              <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 0.5, borderTopColor: C.rule }}>
-                <Text style={{ fontWeight: 600 }}>{c.faq.question}</Text>
-                <Text style={[s.muted, { marginTop: 2 }]}>{c.faq.answer}</Text>
-              </View>
+              {c.faq.question ? (
+                <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 0.5, borderTopColor: C.rule }}>
+                  <Text style={{ fontWeight: 600 }}>{c.faq.question}</Text>
+                  <Text style={[s.muted, { marginTop: 2 }]}>{c.faq.answer}</Text>
+                </View>
+              ) : null}
             </View>
           ) : (
             <Text style={s.muted}>Sayfa metni üretilemedi.</Text>
