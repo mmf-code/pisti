@@ -164,7 +164,7 @@ export type Kit = {
     title: string;
     shortDescription: string;
     bullets: string[];
-    faq: { question: string; answer: string };
+    faq: { question: string; answer: string; sourceUrl?: string };
   };
   fixes?: PageFixes;
   corpus?: CorpusItem[];

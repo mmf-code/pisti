@@ -96,7 +96,20 @@ export function CopyPanel({
                 {c.faq.question && (
                   <>
                     <p className="mt-3 font-semibold">{c.faq.question}</p>
-                    <p className="mt-0.5 text-ink-2">{c.faq.answer}</p>
+                    <p className="mt-0.5 text-ink-2">
+                      {c.faq.answer}
+                      {c.faq.sourceUrl && (
+                        <a
+                          href={c.faq.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Bu sorunun okunduğu sayfa"
+                          className="ml-1.5 text-[0.75rem] whitespace-nowrap text-ink-3 underline decoration-rule-strong underline-offset-2 hover:text-ink"
+                        >
+                          {host(c.faq.sourceUrl)}
+                        </a>
+                      )}
+                    </p>
                   </>
                 )}
                 <CopyButton
