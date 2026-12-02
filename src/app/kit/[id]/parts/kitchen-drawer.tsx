@@ -163,7 +163,7 @@ function Waterfall({ kit, live, now }: { kit: Kit; live: boolean; now: number })
           ))}
         </div>
         {kit.steps.map((s) => (
-          <WaterfallRow key={s.id} s={s} calls={calls.filter((c) => c.step === s.id)} now={now} pct={pct} width={width} />
+          <WaterfallRow key={s.id} s={s} calls={calls.filter((c) => c.step === s.id)} now={now} live={live} pct={pct} width={width} />
         ))}
       </div>
       {calls.length === 0 && <p className="mt-2 font-mono text-[0.75rem] text-kitchen-dim">Bu kit için çağrı kaydı yok. Adım süreleri gösteriliyor.</p>}
@@ -175,18 +175,20 @@ function WaterfallRow({
   s,
   calls,
   now,
+  live,
   pct,
   width,
 }: {
   s: Step;
   calls: ToolCall[];
   now: number;
+  live: boolean;
   pct: (t: number) => string;
   width: (a: number, b: number) => string;
 }) {
   const lanes: number[] = [];
   const placed = calls
-    .map((c) => ({ c, a: c.at - (c.ms ?? 0), b: c.at }))
+    .map((c) => (c.state === "running" ? { c, a: c.at, b: live ? Math.max(now, c.at) : c.at } : { c, a: c.at - (c.ms ?? 0), b: c.at }))
     .sort((x, y) => x.a - y.a)
     .map((x) => {
       let lane = lanes.findIndex((end) => end <= x.a);
@@ -220,7 +222,7 @@ function WaterfallRow({
             key={i}
             className={`absolute h-[4px] rounded-[1px] ${c.ok ? "" : "opacity-50 outline outline-1 outline-[#e0846f]"}`}
             style={{ left: pct(a), width: width(a, b), top: 22 + lane * 6, background: TOOL_COLOR[c.tool] }}
-            title={`${c.tool}: ${c.what}${c.ms != null ? `, ${secs(c.ms)}` : ""}${c.meta ? `, ${c.meta}` : ""}`}
+            title={`${c.tool}: ${c.what}${c.ms != null ? `, ${secs(c.ms)}` : c.state === "running" ? (live ? ", sürüyor" : ", yarıda kaldı") : ""}${c.meta ? `, ${c.meta}` : ""}`}
           />
         ))}
       </div>
@@ -271,7 +273,7 @@ function Calls({ kit, live }: { kit: Kit; live: boolean }) {
                 </span>
               </td>
               <td className="py-1.5 pr-3 font-sans text-[0.78rem] text-kitchen-dim">{stepLabel(c.step)}</td>
-              <td className="num py-1.5 pr-3 text-right whitespace-nowrap">{c.ms != null ? secs(c.ms) : ""}</td>
+              <td className="num py-1.5 pr-3 text-right whitespace-nowrap">{c.ms != null ? secs(c.ms) : c.state === "running" ? (live ? "sürüyor" : "yarıda kaldı") : ""}</td>
               <td className={`num py-1.5 pr-5 ${c.ok ? "text-kitchen-dim" : ""}`}>{c.meta}</td>
             </tr>
           ))}
