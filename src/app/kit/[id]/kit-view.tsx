@@ -554,6 +554,7 @@ const ROLE_TEXT: Record<SourceTrail["role"], string> = {
   search: "Arama sayfası",
   product: "Ürün sayfası",
   aggregator: "Fiyat karşılaştırma",
+  qa: "Soru ve cevaplar",
 };
 
 function Trail({ sources }: { sources: SourceTrail[] }) {

@@ -42,7 +42,7 @@ export type MediaJob = {
 export type SourceTrail = {
   url: string;
   site: string;
-  role: "input" | "search" | "product" | "aggregator";
+  role: "input" | "search" | "product" | "aggregator" | "qa";
   ok: boolean;
   ms: number;
   note?: string;

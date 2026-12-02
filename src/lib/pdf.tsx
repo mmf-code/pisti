@@ -147,7 +147,7 @@ function VoiceBlock({ title, color, items }: { title: string; color: string; ite
   );
 }
 
-const ROLE: Record<SourceTrail["role"], string> = { input: "Girdi linki", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma" };
+const ROLE: Record<SourceTrail["role"], string> = { input: "Girdi linki", search: "Arama", product: "Ürün sayfası", aggregator: "Fiyat karşılaştırma", qa: "Soru ve cevaplar" };
 
 function shortUrl(u: string, max = 70) {
   try {
