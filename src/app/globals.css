@@ -9,7 +9,7 @@
   --sheet: #f9faf7;
   --ink: #17201b;
   --ink-2: #46524b;
-  --ink-3: #6a756e;
+  --ink-3: #5f6a63;
   --rule: #cdd4cd;
   --rule-strong: #9aa59d;
   --marker: #f4db4a;
@@ -17,7 +17,15 @@
   --praise: #2e6a4c;
   --complaint: #a4412e;
   --question: #2b5687;
+  --shop: #8a6200;
+  /* The Mutfak drawer is the back of the card: ink surface, light text. */
+  --kitchen: #121915;
+  --kitchen-2: #1b2520;
+  --kitchen-line: #2d3933;
+  --kitchen-ink: #dfe5e0;
+  --kitchen-dim: #96a39a;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -32,8 +40,15 @@
   --color-praise: var(--praise);
   --color-complaint: var(--complaint);
   --color-question: var(--question);
+  --color-shop: var(--shop);
+  --color-kitchen: var(--kitchen);
+  --color-kitchen-2: var(--kitchen-2);
+  --color-kitchen-line: var(--kitchen-line);
+  --color-kitchen-ink: var(--kitchen-ink);
+  --color-kitchen-dim: var(--kitchen-dim);
   --font-sans: var(--font-plex);
   --font-display: var(--font-bricolage);
+  --font-mono: var(--font-plex-mono);
 }
 
 html {
@@ -175,6 +190,29 @@ p {
 }
 .arrive {
   animation: arrive 320ms var(--ease-out) both;
+}
+
+/* Card back: the hatch printed on the back of a playing card. Used only on the Mutfak drawer. */
+.card-back {
+  background-color: var(--kitchen);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 8px);
+}
+
+/* A playing card: the one shape Pişti owns. */
+.playing-card {
+  border: 1px solid var(--ink);
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow:
+    0 1px 0 rgb(23 32 27 / 0.06),
+    0 18px 30px -18px rgb(23 32 27 / 0.45);
+}
+
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
