@@ -1,5 +1,7 @@
 export const BRAND = {
-  name: "Raf",
+  name: "Pişti",
+  team: "No Deck",
+  tagline: "Ürününüz pazaryerinde kiminle pişti?",
   oneLiner:
-    "Pazaryerinde satış yapan markalar için: bir ürün linkinden, fiyatı ve müşteri sesini kaynaklarıyla gösteren satış kiti.",
+    "Kendi sitesinden satan markalar için: ürün linkinizden, aynı ürünün pazaryerlerindeki fiyatını, müşteri sesini ve sayfanız için hazır içeriği kaynaklarıyla çıkarır.",
 };
