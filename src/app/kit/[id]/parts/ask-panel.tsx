@@ -210,7 +210,7 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
                     ask(draft);
                   }
                 }}
-                className="min-w-0 flex-1 resize-none rounded-[10px] border border-rule-strong bg-white px-3 py-2 text-[0.9rem] leading-[1.4] outline-offset-2 placeholder:text-ink-3 disabled:bg-paper disabled:text-ink-3"
+                className="min-w-0 flex-1 resize-none rounded-[10px] border border-rule-strong bg-white px-3 py-2 text-[1rem] leading-[1.4] sm:text-[0.9rem] outline-offset-2 placeholder:text-ink-3 disabled:bg-paper disabled:text-ink-3"
                 placeholder="Örnek: Bu ürünü kim, neden iade ediyor?"
               />
               <button type="submit" disabled={!canSend} className="btn btn-ink h-[42px] min-h-0 flex-none px-4 text-[0.9rem]">
