@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "motion/react";
+import type { HeroPair } from "@/lib/examples";
 
-const YOU = { site: "arzum.com.tr", label: "Sizin sayfanız", price: "3.299 TL" };
-const THEM = { site: "Hepsiburada", seller: "Med Shop", price: "1.684 TL", logo: "/logos/hepsiburada.com.png" };
+const tl = (n: number) => `${Math.round(n).toLocaleString("tr-TR")} TL`;
 
-export function PistiPair() {
+export function PistiPair({ pair }: { pair: HeroPair }) {
   const ease = [0.23, 1, 0.32, 1] as const;
+  const you = tl(pair.you.price);
+  const them = tl(pair.them.price);
 
   return (
     <figure className="relative mx-auto w-full max-w-[380px] select-none" aria-label="Örnek sonuç">
@@ -17,15 +20,15 @@ export function PistiPair() {
           animate={{ opacity: 1, y: 0, rotate: -7 }}
           transition={{ duration: 0.45, ease }}
         >
-          <CardIndex price={YOU.price} mono="Siz" />
+          <CardIndex price={you} mono="Siz" />
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <span className="text-sm text-ink-2">{YOU.label}</span>
+            <span className="text-sm text-ink-2">Sizin sayfanız</span>
             <span className="mt-1 font-display text-[2.1rem] leading-none font-bold tracking-[-0.03em]">
-              <span className="rounded-[6px] bg-marker px-1.5">{YOU.price}</span>
+              <span className="rounded-[6px] bg-marker px-1.5">{you}</span>
             </span>
-            <span className="mt-2 text-sm font-medium">{YOU.site}</span>
+            <span className="mt-2 text-sm font-medium">{pair.you.site}</span>
           </div>
-          <CardIndex price={YOU.price} mono="Siz" flipped />
+          <CardIndex price={you} mono="Siz" flipped />
         </motion.div>
 
         <motion.div
@@ -34,14 +37,17 @@ export function PistiPair() {
           animate={{ opacity: 1, x: 0, y: 0, rotate: 6 }}
           transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.45 }}
         >
-          <CardIndex price={THEM.price} logo={THEM.logo} />
+          <CardIndex price={them} logo={pair.them.logo} />
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <img src={THEM.logo} alt="" className="h-9 w-9 object-contain" />
-            <span className="mt-3 font-display text-[2.1rem] leading-none font-bold tracking-[-0.03em]">{THEM.price}</span>
-            <span className="mt-2 text-sm font-medium">{THEM.site}</span>
-            <span className="text-sm text-ink-2">{THEM.seller}</span>
+            {pair.them.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={pair.them.logo} alt="" className="h-9 w-9 object-contain" />
+            )}
+            <span className="mt-3 font-display text-[2.1rem] leading-none font-bold tracking-[-0.03em]">{them}</span>
+            <span className="mt-2 text-sm font-medium">{pair.them.shop}</span>
+            {pair.them.seller && <span className="text-sm text-ink-2">{pair.them.seller}</span>}
           </div>
-          <CardIndex price={THEM.price} logo={THEM.logo} flipped />
+          <CardIndex price={them} logo={pair.them.logo} flipped />
         </motion.div>
 
         <motion.span
@@ -54,13 +60,16 @@ export function PistiPair() {
         </motion.span>
       </div>
       <figcaption className="mt-4 text-[0.92rem] leading-relaxed text-ink-2">
-        Örnek, 2 Aralık: Arzum Okka Minio kendi sitesinde 3.299 TL. Pazaryerlerinde 14 teklif daha ucuz, ortanca 1.745 TL.
+        Örnek, 2 Aralık: {pair.name} kendi sitesinde {you}. Pazaryerlerinde {pair.cheaper} teklif daha ucuz, ortanca {tl(pair.median)}.{" "}
+        <Link href={`/kit/${pair.id}`} className="font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+          Kitin tamamı
+        </Link>
       </figcaption>
     </figure>
   );
 }
 
-function CardIndex({ price, mono, logo, flipped }: { price: string; mono?: string; logo?: string; flipped?: boolean }) {
+function CardIndex({ price, mono, logo, flipped }: { price: string; mono?: string; logo?: string | null; flipped?: boolean }) {
   return (
     <div className={`flex items-center gap-1.5 text-[0.78rem] font-semibold ${flipped ? "rotate-180 self-end" : ""}`} aria-hidden>
       {logo ? (

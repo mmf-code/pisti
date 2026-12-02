@@ -42,6 +42,8 @@ const DEPTH_HINT: Record<Depth, string> = {
 
 type Sample = (typeof SAMPLE_LINKS)[number];
 
+const SAMPLES_SHOWN = 6;
+
 const norm = (t: string) =>
   t
     .toLocaleLowerCase("tr-TR")
@@ -90,6 +92,7 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
   const [picks, setPicks] = useState<Sample[] | null>(null);
   const [active, setActive] = useState(-1);
   const [depth, setDepth] = useDepth();
+  const [allSamples, setAllSamples] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const inputId = useId();
   const depthName = useId();
@@ -261,9 +264,9 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
 
       {hero && (
         <div className="mt-7">
-          <p className="mb-3 text-sm text-ink-2">Denemek için bir ürün seçin. İlk ikisi markanın kendi sitesi.</p>
+          <p className="mb-3 text-sm text-ink-2">Canlı denemek için bir ürün seçin. İlk ikisi markanın kendi sitesi.</p>
           <ul className="flex flex-wrap gap-2">
-            {SAMPLE_LINKS.map((s) => (
+            {(allSamples ? SAMPLE_LINKS : SAMPLE_LINKS.slice(0, SAMPLES_SHOWN)).map((s) => (
               <li key={s.url}>
                 <button
                   type="button"
@@ -279,6 +282,17 @@ export function LinkBar({ variant, initial = "" }: { variant: "hero" | "bar"; in
                 </button>
               </li>
             ))}
+            {!allSamples && SAMPLE_LINKS.length > SAMPLES_SHOWN && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setAllSamples(true)}
+                  className="inline-flex min-h-[40px] items-center rounded-full px-3.5 py-2 text-sm font-semibold underline decoration-rule-strong underline-offset-4 hover:decoration-ink"
+                >
+                  {SAMPLE_LINKS.length - SAMPLES_SHOWN} ürün daha
+                </button>
+              </li>
+            )}
           </ul>
         </div>
       )}

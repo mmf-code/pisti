@@ -158,6 +158,26 @@ export const STEP_DEFS: Omit<Step, "status">[] = [
   { id: "video", label: "5 saniyelik video", sponsor: "fal" },
 ];
 
+export const RUN_LIMIT_MS = 300_000 + 30_000;
+
+export function settleStale(kit: Kit, now = Date.now()): Kit {
+  if (kit.status !== "running" || now - kit.createdAt <= RUN_LIMIT_MS) return kit;
+  const cut = "Süre sınırında kesildi";
+  const media = { ...kit.media };
+  for (const key of ["image", "video"] as const) {
+    if (media[key].status === "running" && !media[key].requestId) media[key] = { ...media[key], status: "failed", error: cut };
+  }
+  return {
+    ...kit,
+    status: "failed",
+    steps: kit.steps.map((s) =>
+      s.status === "running" ? { ...s, status: "failed", note: cut } : s.status === "pending" ? { ...s, status: "skipped" } : s,
+    ),
+    media,
+    errors: [...kit.errors, `Çalışma ${Math.round(RUN_LIMIT_MS / 1000)} saniyelik süre sınırında kesildi; okunabilen kısım duruyor.`],
+  };
+}
+
 export function newKit(id: string, inputUrl: string): Kit {
   const now = Date.now();
   return {
