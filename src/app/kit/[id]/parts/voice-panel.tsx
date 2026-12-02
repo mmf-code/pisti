@@ -11,10 +11,10 @@ import { Icon, iconFor, SiteLogo } from "./icons";
 const EASE = [0.23, 1, 0.32, 1] as const;
 
 type Group = InsightRef["group"];
-const COLS: { group: Group; title: string; icon: string; tone: string; bar: string; unit: string; empty: string }[] = [
-  { group: "praised", title: "Övülen", icon: "up", tone: "text-praise", bar: "bg-praise", unit: "yorum", empty: "Övülen bir özellik çıkmadı." },
-  { group: "complaints", title: "Şikâyet", icon: "down", tone: "text-complaint", bar: "bg-complaint", unit: "yorum", empty: "Şikâyet çıkmadı." },
-  { group: "questions", title: "Sorulan", icon: "ask", tone: "text-question", bar: "bg-question", unit: "kez", empty: "Soru çıkmadı." },
+const COLS: { group: Group; title: string; icon: string; tone: string; bar: string; unit: string; empty: string; emptyHere: string }[] = [
+  { group: "praised", title: "Övülen", icon: "up", tone: "text-praise", bar: "bg-praise", unit: "yorum", empty: "Övülen bir özellik çıkmadı.", emptyHere: "Bu siteden övülen bir konu çıkmadı." },
+  { group: "complaints", title: "Şikâyet", icon: "down", tone: "text-complaint", bar: "bg-complaint", unit: "yorum", empty: "Şikâyet çıkmadı.", emptyHere: "Bu siteden şikâyet çıkmadı." },
+  { group: "questions", title: "Sorulan", icon: "ask", tone: "text-question", bar: "bg-question", unit: "kez", empty: "Soru çıkmadı.", emptyHere: "Bu siteden soru çıkmadı." },
 ];
 
 const arrow = (
@@ -100,7 +100,7 @@ export function VoicePanel({
                     </Fragment>
                   ))
                 ) : (
-                  <p className="mt-1.5 text-[0.82rem] text-ink-3">{selected ? `Bu sitede ${c.title.toLocaleLowerCase("tr-TR")} bir konu yok.` : c.empty}</p>
+                  <p className="mt-1.5 text-[0.82rem] text-ink-3">{selected ? c.emptyHere : c.empty}</p>
                 )}
               </div>
             );
@@ -167,7 +167,7 @@ function Item({
             className={`block h-full origin-left rounded-full ${col.bar}`}
             initial={reduce ? false : { scaleX: 0 }}
             animate={{ scaleX: ins.mentions / max }}
-            transition={{ duration: 0.6, ease: EASE }}
+            transition={{ duration: 0.4, ease: EASE }}
           />
         </span>
       )}

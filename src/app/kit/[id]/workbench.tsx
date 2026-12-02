@@ -5,6 +5,7 @@ import type { Kit, StepId } from "@/lib/kit";
 import { marketView } from "@/lib/view";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
+import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
 import { MarketPanel } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
 import { TopBar } from "./parts/top-bar";
@@ -14,9 +15,10 @@ const POLL_MS = 1500;
 
 export function Workbench({ initial }: { initial: Kit }) {
   const [kit, setKit] = useState(initial);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(initial.updatedAt);
   const [selected, setSelected] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<InsightRef | null>(null);
+  const [kitchenOpen, setKitchenOpen] = useKitchenOpen();
   const live = isLive(kit);
 
   useEffect(() => {
@@ -66,6 +68,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           <VoicePanel kit={kit} step={step("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
         </div>
       </main>
+      <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
     </div>
   );
 }

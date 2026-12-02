@@ -121,9 +121,9 @@ function MetaRow({ kit, market }: { kit: Kit; market: MarketView | null }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-rule pt-3">
       {market?.sourcePrice != null ? (
         <span className="num rounded-[6px] bg-marker px-1.5 font-display text-[1.35rem] font-bold tracking-[-0.02em]">{fmtTL(market.sourcePrice)}</span>
-      ) : (
+      ) : market ? (
         <span className="text-[0.88rem] text-ink-2">Sayfanızda fiyat okunamadı</span>
-      )}
+      ) : null}
       {d != null && d !== 0 && (
         <span className={`text-[0.85rem] font-semibold ${d > 0 ? "text-complaint" : "text-praise"}`}>
           Ortancanın %{Math.abs(d)} {d > 0 ? "üstünde" : "altında"}
