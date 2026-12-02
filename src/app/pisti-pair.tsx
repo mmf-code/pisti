@@ -104,7 +104,7 @@ export function PistiPair({ pair, pool, offers = 0, link = "", ref }: { pair: He
 
   return (
     <figure className="mx-auto w-full max-w-[500px] select-none [container-type:inline-size]" aria-label={yours ? "Sizin ürününüz ve pazaryerleri" : "Örnek sonuç"}>
-      <div ref={stage} className="relative h-[42.5em] overflow-hidden rounded-[2.6em] border border-rule bg-paper" style={{ fontSize: `calc(100cqw / ${STAGE_W})` }}>
+      <div ref={stage} className="relative h-[42.5em] overflow-hidden rounded-[2.6em]" style={{ fontSize: `calc(100cqw / ${STAGE_W})` }}>
         <button
           type="button"
           onClick={dealAgain}

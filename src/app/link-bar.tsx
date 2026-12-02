@@ -35,11 +35,6 @@ function useDepth(): [Depth, (d: Depth) => void] {
   return [depth, set];
 }
 
-const DEPTH_HINT: Record<Depth, string> = {
-  low: "En kısa sürede sonuç.",
-  medium: "Süre ve yorum sayısı dengeli.",
-  high: "En çok yorum, en uzun süre.",
-};
 
 type Sample = (typeof SAMPLE_LINKS)[number];
 
@@ -277,7 +272,7 @@ export function LinkBar({
               ))}
             </div>
             <p className="mt-2 text-sm text-ink-2" aria-live="polite">
-              {DEPTH_HINT[depth]} Mağaza başına en çok {reviewsPerShop(depth)} yorum okunur.
+              Mağaza başına en çok {reviewsPerShop(depth)} yorum.
             </p>
           </fieldset>
         )}
@@ -285,7 +280,7 @@ export function LinkBar({
 
       {hero && (
         <div className="mt-7">
-          <p className="mb-3 text-sm text-ink-2">Canlı denemek için bir ürün seçin. İlk ikisi markanın kendi sitesi.</p>
+          <p className="mb-3 text-sm font-semibold text-ink-2">Örnek ürünler</p>
           <ul className="flex flex-wrap gap-2">
             {(allSamples ? SAMPLE_LINKS : SAMPLE_LINKS.slice(0, SAMPLES_SHOWN)).map((s) => (
               <li key={s.url}>

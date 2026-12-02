@@ -74,7 +74,7 @@ export default function Home() {
                 Hazır kitler
               </h2>
               <p className="max-w-[52ch] text-ink-2">
-                2 Aralık&apos;ta gerçek linklerle çalıştırıldı. Tıklayınca beklemeden açılır, sayıların hepsi kaynağıyla.
+                Gerçek linklerle çalıştırıldı. Tıklayınca hemen açılır.
               </p>
             </div>
             <div className="mt-8">
@@ -88,7 +88,7 @@ export default function Home() {
             <h2 id="how-title" className="font-display text-[clamp(1.6rem,2.6vw,2.1rem)] font-bold tracking-[-0.02em] text-sheet">
               Nasıl çalışır
             </h2>
-            <p className="mt-2 max-w-[56ch] text-kitchen-dim">Dengeli derinlikte bir kit yaklaşık bir dakikada çıkar. Her adımı kit ekranında canlı izlersiniz.</p>
+            <p className="mt-2 max-w-[56ch] text-kitchen-dim">Bir kit yaklaşık bir dakikada çıkar.</p>
             <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
               {STEPS.map((s, i) => (
                 <li key={s.name} className="border-t border-kitchen-line pt-5">

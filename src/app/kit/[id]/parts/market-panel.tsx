@@ -456,7 +456,7 @@ function RaiseLine({ plan, onAskAgent }: { plan: RaisePlan; onAskAgent?: () => v
       <span className="num text-ink-2">
         {plan.cheaper === 0 ? `Yine en ucuz siz olursunuz: ${plan.total} teklifin hepsi sizden pahalı kalır.` : `${plan.total} tekliften ${dearer} tanesi sizden pahalı kalır, ${plan.cheaper} tanesi ucuz.`}
       </span>
-      <span className="basis-full text-[0.76rem] text-ink-2">Sayıları kod hesapladı. Satış verisi yok: bu bir fiyat konumu hesabı, kâr hesabı değil.</span>
+      <span className="basis-full text-[0.76rem] text-ink-2">Fiyat konumu hesabı. Satış verisi değil.</span>
       {onAskAgent && (
         <button type="button" onClick={onAskAgent} className="btn btn-ink ml-auto h-8 min-h-0 px-3 text-[0.8rem]">
           Ajana sor
@@ -481,7 +481,7 @@ function CouponLine({ plan, market, onAskAgent }: { plan: CouponPlan; market: Ma
       <span className="num text-ink-2">
         {plan.total} tekliften {dearer} tanesi sizden pahalı kalır{plan.cheaper > 0 ? `, ${plan.cheaper} tanesi ucuz` : ""}.
       </span>
-      <span className="basis-full text-[0.76rem] text-ink-2">Sayıları kod hesapladı. Satış verisi yok: bu bir fiyat konumu hesabı, kâr hesabı değil.</span>
+      <span className="basis-full text-[0.76rem] text-ink-2">Fiyat konumu hesabı. Satış verisi değil.</span>
       {onAskAgent && (
         <button type="button" onClick={onAskAgent} className="btn btn-ink ml-auto h-8 min-h-0 px-3 text-[0.8rem]">
           Ajana sor

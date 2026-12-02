@@ -111,7 +111,7 @@ export function PageCoach({
   const intro = !items.length
     ? `Sayfanızı ${voiceSay} karşılaştırdım. Eklenecek bir değişiklik çıkmadı.`
     : fixes.pageRead
-      ? `Sayfanızı ${voiceSay} karşılaştırdım. ${items.length} değişiklik öneriyorum. Sıralamada şikâyet ve soru ağır basar, sayfanızda karşılığı olmayan konu öne geçer.`
+      ? `Sayfanızı ${voiceSay} karşılaştırdım. ${items.length} değişiklik öneriyorum.`
       : `Sayfanızı okuyamadım, bu yüzden hiçbir konu için sayfanızda var ya da yok demiyorum. ${items.length} öneri ${voiceSay.replace(/yle$/, "nden")} geliyor.`;
 
   return (

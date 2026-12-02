@@ -47,6 +47,7 @@ export function MediaPanel({
   const shownEdit = edits.find((e) => e.id === pickedEdit) ?? edits[edits.length - 1];
   const editing = edits.some((e) => e.status === "running");
   const [canEdit, setCanEdit] = useState(false);
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
     if (live) return;
     let gone = false;
@@ -206,10 +207,16 @@ export function MediaPanel({
         })}
       </div>
     </div>
-      {canEdit && originals.length > 0 && startKey && (
+      {!canEdit && locked && (
+        <p role="status" className="absolute right-3.5 bottom-[3.6rem] z-[2] max-w-[260px] rounded-[10px] bg-ink px-3 py-2 text-[0.8rem] leading-[1.4] text-sheet shadow-[0_12px_24px_-14px_rgb(23_32_27/0.7)]">
+          Görseli yalnız kiti başlatan tarayıcı düzenler. Kendi linkinizi taratın, bu düğme açılır.
+        </p>
+      )}
+      {originals.length > 0 && startKey && (
         <button
           type="button"
-          onClick={() => setStudio(true)}
+          aria-expanded={canEdit ? undefined : locked}
+          onClick={() => (canEdit ? setStudio(true) : setLocked((v) => !v))}
           className="absolute right-3.5 bottom-3.5 z-[1] h-9 rounded-[10px] bg-ink px-3.5 text-[0.84rem] font-semibold text-sheet transition-transform duration-150 ease-[var(--ease-out)] hover:bg-[#26322c] active:scale-[0.97] max-sm:bottom-[56px]"
         >
           Düzenle
@@ -509,8 +516,7 @@ function EditStudio({
           {(error || blocked) && <p className="mt-2 text-[0.8rem] text-[#f0a493]">{error ?? blocked}</p>}
           {edit && edit.status !== "running" && <FalResult edit={edit} />}
           <p className="mt-4 text-[0.76rem] leading-[1.45] text-kitchen-dim">
-            fal&apos;a ürünün şeklini, rengini ve yazısını korumasını söyleriz. Sonucu yine de kontrol edin. Her düzenleme bir fal isteğidir; bu kitte {Math.max(0, left)}{" "}
-            düzenleme kaldı.
+            Ürünün kendisi aynı kalır. Bu kitte {Math.max(0, left)} düzenleme hakkı var.
           </p>
         </aside>
       </div>
