@@ -25,6 +25,8 @@ export function MarketPanel({
   onSelect,
   onExpand,
   onAskAgent,
+  planShown,
+  onShowPlan,
 }: {
   kit: Kit;
   step: Step;
@@ -34,6 +36,8 @@ export function MarketPanel({
   onSelect: (siteKey: string | null) => void;
   onExpand?: () => void;
   onAskAgent?: (move: PriceMove) => void;
+  planShown?: boolean;
+  onShowPlan?: (shown: boolean) => void;
 }) {
   const scan = scanView(kit);
   const others = market?.rows.filter((r) => !r.isSource) ?? [];
@@ -59,7 +63,7 @@ export function MarketPanel({
         </span>
       </div>
       {market ? (
-        <MarketChart market={market} selected={selected} onSelect={onSelect} maxLanes={COMPACT_LANES} onMore={onExpand} onAskAgent={onAskAgent} />
+        <MarketChart market={market} selected={selected} onSelect={onSelect} maxLanes={COMPACT_LANES} onMore={onExpand} onAskAgent={onAskAgent} planShown={planShown} onShowPlan={onShowPlan} />
       ) : (
         <ScanWall kit={kit} phase={phase} />
       )}
@@ -190,6 +194,8 @@ export function MarketChart({
   maxLanes,
   onMore,
   onAskAgent,
+  planShown = true,
+  onShowPlan,
 }: {
   market: MarketView;
   selected: string | null;
@@ -198,12 +204,20 @@ export function MarketChart({
   maxLanes?: number;
   onMore?: () => void;
   onAskAgent?: (move: PriceMove) => void;
+  planShown?: boolean;
+  onShowPlan?: (shown: boolean) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
   const [hot, setHot] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const reduce = useReducedMotion();
+  const [landed, setLanded] = useState(false);
+  const [wasShown, setWasShown] = useState(planShown);
+  if (wasShown !== planShown) {
+    setWasShown(planShown);
+    setLanded(false);
+  }
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -217,9 +231,12 @@ export function MarketChart({
   const all = useMemo(() => marketLanes(market, (p) => siteMeta(p).key), [market]);
   const coupon = useMemo(() => couponPlan(market), [market]);
   const raise = useMemo(() => (coupon ? null : raisePlan(market)), [market, coupon]);
-  const plan = coupon ?? raise;
+  const plan = planShown ? (coupon ?? raise) : null;
   const planOn = plan != null && ((hot ?? pinned) === PLAN || (hot ?? pinned) == null);
   const own = all.find((l) => l.isSource);
+  const slide = reduce ? 0 : 1.1;
+  const passed = (r: Row) =>
+    landed && plan != null && own != null && !r.isSource && !r.outlier && r.price != null && r.price > Math.min(plan.price, own.min) && r.price < Math.max(plan.price, own.min);
   const shops = all.filter((l) => !l.isSource);
   const shown = maxLanes && shops.length > maxLanes ? shops.slice(0, maxLanes) : shops;
   const lanes = own ? [...shown, own] : shown;
@@ -251,6 +268,17 @@ export function MarketChart({
             <span className="absolute top-0 -translate-x-1/2 rounded-[5px] bg-ink px-1.5 py-[1px] text-[0.7rem] font-bold whitespace-nowrap text-sheet" style={{ left: Math.min(Math.max(ownX, 16), w - 16) }}>
               Siz
             </span>
+          )}
+          {w > 0 && plan && ownX != null && Math.abs(x(plan.price) - ownX) > 72 && (
+            <motion.span
+              className="absolute top-0 -translate-x-1/2 rounded-[5px] border border-dashed border-ink bg-marker px-1.5 text-[0.7rem] font-bold whitespace-nowrap text-ink"
+              style={{ left: Math.min(Math.max(x(plan.price), 34), w - 34) }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: landed ? 1 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              %{plan.pct} {coupon ? "kupon" : "zam"}
+            </motion.span>
           )}
         </div>
 
@@ -332,7 +360,7 @@ export function MarketChart({
                       aria-pressed={pinned === r.key}
                       aria-label={`${r.isSource ? "Sizin sayfanız" : siteMeta(r.platform).name}${r.seller && !r.isSource ? `, ${r.seller}` : ""}, ${fmtTL(r.price!)}${r.inStock === false ? ", tükendi" : ""}`}
                       className={`absolute rounded-[3px] border-[1.5px] ${cardTone(r, cheapest)} ${isActive ? "z-[5]" : r.isSource ? "z-[3]" : sameSeller ? "z-[2]" : ""} ${
-                        isActive ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : sameSeller ? "shadow-[0_0_0_2.5px_var(--marker)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
+                        isActive ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : sameSeller || (planOn && passed(r)) ? "shadow-[0_0_0_2.5px_var(--marker)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
                       } ${dim ? "opacity-25" : ""}`}
                       style={{ left: px - (cw + big) / 2, top: i * H + (H - ch - big) / 2, width: cw + big, height: ch + big }}
                       initial={{ opacity: 0, y: -10, rotate: 0 }}
@@ -350,10 +378,13 @@ export function MarketChart({
 
               {plan && own && ownX != null && Math.abs(x(plan.price) - ownX) > cw && (
                 <>
-                  <span
+                  <motion.span
                     aria-hidden
                     className="absolute border-t-[1.5px] border-dashed border-ink/60"
-                    style={{ left: Math.min(x(plan.price), ownX), width: Math.abs(ownX - x(plan.price)), top: (lanes.length - 0.5) * H }}
+                    style={{ left: Math.min(x(plan.price), ownX), width: Math.abs(ownX - x(plan.price)), top: (lanes.length - 0.5) * H, transformOrigin: ownX > x(plan.price) ? "right" : "left" }}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: slide, ease: EASE, delay: 0.15 }}
                   />
                   <motion.button
                     type="button"
@@ -363,9 +394,10 @@ export function MarketChart({
                       (hot ?? pinned) === PLAN ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
                     }`}
                     style={{ left: x(plan.price) - (cw + 6) / 2, top: (lanes.length - 1) * H + (H - ch - 6) / 2, width: cw + 6, height: ch + 6 }}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: (hot ?? pinned) === PLAN ? 1.25 : 1 }}
-                    transition={{ duration: 0.25, ease: EASE, delay: reduce ? 0 : 0.6 }}
+                    initial={{ opacity: 0, x: ownX - x(plan.price) }}
+                    animate={{ opacity: 1, x: 0, scale: (hot ?? pinned) === PLAN ? 1.25 : 1 }}
+                    transition={{ x: { duration: slide, ease: EASE, delay: 0.15 }, opacity: { duration: 0.2 }, scale: { duration: 0.14 } }}
+                    onAnimationComplete={() => setLanded(true)}
                     onMouseEnter={() => setHot(PLAN)}
                     onMouseLeave={() => setHot(null)}
                     onFocus={() => setHot(PLAN)}
@@ -415,28 +447,71 @@ export function MarketChart({
         </div>
       </div>
 
-      {maxLanes != null && shops.length > shown.length && (
-        <p className="mt-1 text-[0.78rem] text-ink-2">
-          <button
-            type="button"
-            onClick={onMore}
-            title={`Grafikte en ucuz ${shown.length} pazaryeri var`}
-            className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink"
-          >
-            <Icon name="plus" className="h-3.5 w-3.5" />
-            {shops.length - shown.length} pazaryeri daha
-          </button>
-        </p>
+      {((maxLanes != null && shops.length > shown.length) || (onShowPlan && (coupon ?? raise))) && (
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {onShowPlan && (coupon ?? raise) && <PlanCard kind={coupon ? "coupon" : "raise"} pct={(coupon ?? raise)!.pct} shown={planShown} onToggle={() => onShowPlan(!planShown)} />}
+          {maxLanes != null && shops.length > shown.length && (
+            <p className="text-[0.78rem] text-ink-2">
+              <button
+                type="button"
+                onClick={onMore}
+                title={`Grafikte en ucuz ${shown.length} pazaryeri var`}
+                className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink"
+              >
+                <Icon name="plus" className="h-3.5 w-3.5" />
+                {shops.length - shown.length} pazaryeri daha
+              </button>
+            </p>
+          )}
+        </div>
       )}
 
-      {planOn && coupon ? (
-        <CouponLine plan={coupon} market={market} onAskAgent={onAskAgent && (() => onAskAgent({ kind: "coupon", pct: coupon.pct, price: coupon.price }))} />
-      ) : planOn && raise ? (
-        <RaiseLine plan={raise} onAskAgent={onAskAgent && (() => onAskAgent({ kind: "raise", pct: raise.pct, price: raise.price }))} />
+      {planOn ? (
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE, delay: landed ? 0 : slide + 0.1 }}>
+          {coupon ? (
+            <CouponLine plan={coupon} market={market} onAskAgent={onAskAgent && (() => onAskAgent({ kind: "coupon", pct: coupon.pct, price: coupon.price }))} />
+          ) : (
+            raise && <RaiseLine plan={raise} onAskAgent={onAskAgent && (() => onAskAgent({ kind: "raise", pct: raise.pct, price: raise.price }))} />
+          )}
+        </motion.div>
       ) : (
         active && <OfferLine r={active} market={market} lo={scale.lo} alsoOn={alsoOn} />
       )}
     </div>
+  );
+}
+
+function PlanCard({ kind, pct, shown, onToggle }: { kind: "coupon" | "raise"; pct: number; shown: boolean; onToggle: () => void }) {
+  const tone = kind === "coupon" ? "praise" : "complaint";
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={shown}
+      aria-label={kind === "coupon" ? `Pişti'nin önerisi: yüzde ${pct} kupon` : `Pişti'nin önerisi: yüzde ${pct} zam`}
+      className="group relative h-[30px] w-[24px] shrink-0 [perspective:300px]"
+    >
+      <motion.span
+        aria-hidden
+        className="absolute inset-0 [transform-style:preserve-3d]"
+        initial={false}
+        animate={{ rotateY: shown ? 180 : 0 }}
+        transition={{ duration: 0.45, ease: EASE }}
+      >
+        <span
+          className={`absolute inset-0 rounded-[3px] border-[1.5px] border-ink shadow-[inset_0_0_0_2px_var(--sheet)] transition-transform duration-150 [backface-visibility:hidden] group-hover:-translate-y-0.5 ${
+            tone === "praise" ? "bg-praise" : "bg-complaint"
+          }`}
+        />
+        <span
+          className={`num absolute inset-0 grid place-items-center rounded-[3px] border-[1.5px] bg-sheet text-[0.5rem] leading-none font-bold tracking-[-0.02em] [backface-visibility:hidden] [transform:rotateY(180deg)] ${
+            tone === "praise" ? "border-praise text-praise" : "border-complaint text-complaint"
+          }`}
+        >
+          %{pct}
+        </span>
+      </motion.span>
+    </button>
   );
 }
 
