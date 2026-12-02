@@ -1,4 +1,4 @@
-import type { Kit, Offer } from "./kit";
+import type { Kit, Offer, Step } from "./kit";
 
 export type Row = {
   key: string;
@@ -81,4 +81,46 @@ export function scanView(kit: Kit): { searched: string[]; found: string[] } {
     if (!found.includes(p)) found.push(p);
   }
   return { searched, found };
+}
+
+export type Phase = "waiting" | "done" | "failed";
+
+export function stepPhase(step: Step | undefined, live: boolean): Phase {
+  if (!step) return live ? "waiting" : "failed";
+  if (step.status === "done") return "done";
+  if (step.status === "failed" || step.status === "skipped") return "failed";
+  return live ? "waiting" : "failed";
+}
+
+export type Verdict = "unread" | "alone" | "cheapest" | "tied" | "above";
+
+export function verdictOf(m: MarketView): Verdict {
+  if (m.sourcePrice == null) return "unread";
+  if (m.keptCount === 0) return "alone";
+  if (m.cheaperCount > 0) return "above";
+  return m.sameCount > 0 ? "tied" : "cheapest";
+}
+
+export type PageFixes = {
+  pageRead: boolean;
+  items: {
+    id: string;
+    topic: string;
+    signal: "question" | "complaint" | "praise";
+    insight: { group: "praised" | "complaints" | "questions"; index: number };
+    mentions: number;
+    evidence: { quote: string; sourceUrl: string; site: string }[];
+    onPage: string | null;
+    action: "add" | "rewrite" | "answer";
+    where: "title" | "description" | "bullet" | "faq";
+    text: string;
+    question?: string;
+  }[];
+};
+
+export function fixesOf(kit: Kit): PageFixes | undefined {
+  const f = (kit as Kit & { fixes?: unknown }).fixes as Partial<PageFixes> | undefined;
+  if (!f || !Array.isArray(f.items)) return undefined;
+  if (!f.items.every((i) => i && Array.isArray(i.evidence) && i.insight != null)) return undefined;
+  return f as PageFixes;
 }

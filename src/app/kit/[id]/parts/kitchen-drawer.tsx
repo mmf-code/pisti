@@ -61,6 +61,27 @@ export function KitchenDrawer({ kit, live, now, open, onOpen }: { kit: Kit; live
 
   return (
     <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="mutfak"
+        onClick={() => onOpen(!open)}
+        className="card-back sticky bottom-0 z-40 flex h-11 w-full flex-none items-center gap-3 border-t border-kitchen-line px-4 text-left text-kitchen-ink sm:px-5"
+      >
+        <span className="font-display text-[0.95rem] font-bold">Mutfak</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" className={`transition-transform duration-200 ${open ? "" : "rotate-180"}`} aria-hidden>
+          <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+        <span className="num min-w-0 truncate font-mono text-[0.74rem] text-kitchen-dim">
+          {kit.steps.length} adım, {calls.length} çağrı
+          <span className="max-sm:hidden">
+            {calls.length > 0 &&
+              `. Scrape.do ${t.scrapes} istek, ${fmtInt(t.credits)} kredi. Wiro ${t.wiroCalls} çağrı, ${fmtInt(t.tokens)} token. fal ${t.falJobs} iş`}
+          </span>
+        </span>
+        <span className="ml-auto text-[0.75rem] whitespace-nowrap text-kitchen-dim max-md:hidden">{open ? "Kapat" : "Nasıl hazırlandığını görün"}</span>
+      </button>
+
       <AnimatePresence>
         {open && (
           <motion.section
@@ -112,32 +133,11 @@ export function KitchenDrawer({ kit, live, now, open, onOpen }: { kit: Kit; live
             <div id={`mutfak-panel-${tab}`} role="tabpanel" aria-labelledby={`mutfak-tab-${tab}`} className="scroll-quiet min-h-0 flex-1 overflow-auto">
               {tab === "steps" && <Waterfall kit={kit} live={live} now={now} />}
               {tab === "calls" && <Calls kit={kit} live={live} />}
-              {tab === "sources" && <Sources kit={kit} />}
+              {tab === "sources" && <Sources kit={kit} live={live} />}
             </div>
           </motion.section>
         )}
       </AnimatePresence>
-
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="mutfak"
-        onClick={() => onOpen(!open)}
-        className="card-back sticky bottom-0 z-40 flex h-11 w-full flex-none items-center gap-3 border-t border-kitchen-line px-4 text-left text-kitchen-ink sm:px-5"
-      >
-        <span className="font-display text-[0.95rem] font-bold">Mutfak</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" className={`transition-transform duration-200 ${open ? "" : "rotate-180"}`} aria-hidden>
-          <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
-        <span className="num min-w-0 truncate font-mono text-[0.74rem] text-kitchen-dim">
-          {kit.steps.length} adım, {calls.length} çağrı
-          <span className="max-sm:hidden">
-            {calls.length > 0 &&
-              `. Scrape.do ${t.scrapes} istek, ${fmtInt(t.credits)} kredi. Wiro ${t.wiroCalls} çağrı, ${fmtInt(t.tokens)} token. fal ${t.falJobs} iş`}
-          </span>
-        </span>
-        <span className="ml-auto text-[0.75rem] whitespace-nowrap text-kitchen-dim max-md:hidden">{open ? "Kapat" : "Nasıl hazırlandığını görün"}</span>
-      </button>
     </>
   );
 }
@@ -279,8 +279,8 @@ function Calls({ kit, live }: { kit: Kit; live: boolean }) {
   );
 }
 
-function Sources({ kit }: { kit: Kit }) {
-  if (!kit.sources.length) return <p className="px-5 py-4 font-mono text-[0.78rem] text-kitchen-dim">Henüz kaynak okunmadı.</p>;
+function Sources({ kit, live }: { kit: Kit; live: boolean }) {
+  if (!kit.sources.length) return <p className="px-5 py-4 font-mono text-[0.78rem] text-kitchen-dim">{live ? "Henüz kaynak okunmadı." : "Kaynak okunmadı."}</p>;
   return (
     <ol className="px-4 py-2 sm:px-5">
       {kit.sources.map((s, i) => (

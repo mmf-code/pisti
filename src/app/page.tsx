@@ -6,7 +6,7 @@ import { Wordmark } from "./wordmark";
 const WHAT_YOU_SEE = [
   {
     name: "Pazardaki yeriniz",
-    text: "Aynı ürünü satan her satıcı, fiyatı ve stoğu. Kaç satıcının sizden ucuz sattığı, ortancaya göre nerede durduğunuz.",
+    text: "Aynı ürünün pazaryerlerindeki her teklifi, fiyatı ve stoğu. Kaç teklifin sizden ucuz olduğu, ortancaya göre nerede durduğunuz.",
   },
   {
     name: "Müşteri sesi",
@@ -32,7 +32,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-20 lg:pt-20 lg:pb-24">
           <div className="min-w-0">
             <h1 className="font-display text-[clamp(2.3rem,4.6vw,3.7rem)] leading-[1.04] font-bold tracking-[-0.03em]">

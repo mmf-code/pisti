@@ -80,8 +80,9 @@ for (const [alias, domain] of [
 }
 
 function lookup(input: string): string | undefined {
-  const host = input.trim().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
-  const candidates = [fold(host), fold(host.split(".")[0]), fold(input), fold(input.split(/\s+/)[0] ?? "")];
+  const host = input.trim().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?]/)[0];
+  const hostLike = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host);
+  const candidates = [fold(input), hostLike ? fold(host) : "", hostLike ? fold(host.split(".")[0]) : ""];
   for (const c of candidates) {
     const hit = c && INDEX.get(c);
     if (hit) return hit;

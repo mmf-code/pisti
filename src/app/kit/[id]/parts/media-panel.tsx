@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Kit, Step } from "@/lib/kit";
+import type { Kit } from "@/lib/kit";
+import type { Phase } from "@/lib/view";
 
 type Slide = { key: "site" | "scene" | "video"; label: string };
 const SLIDES: Slide[] = [
@@ -10,7 +11,21 @@ const SLIDES: Slide[] = [
   { key: "video", label: "Video" },
 ];
 
-export function MediaPanel({ kit, imageStep, videoStep }: { kit: Kit; imageStep: Step; videoStep: Step }) {
+export function MediaPanel({
+  kit,
+  live,
+  imagePhase,
+  videoPhase,
+  imageNote,
+  videoNote,
+}: {
+  kit: Kit;
+  live: boolean;
+  imagePhase: Phase;
+  videoPhase: Phase;
+  imageNote?: string;
+  videoNote?: string;
+}) {
   const img = kit.media.image;
   const vid = kit.media.video;
   const [picked, setPicked] = useState<number | null>(null);
@@ -40,7 +55,7 @@ export function MediaPanel({ kit, imageStep, videoStep }: { kit: Kit; imageStep:
             // eslint-disable-next-line @next/next/no-img-element
             <img src={kit.product.imageUrl} alt={name} referrerPolicy="no-referrer" className="h-full w-full object-contain p-6" draggable={false} />
           ) : (
-            <Waiting text={kit.product ? "Sitede fotoğraf bulunamadı." : "Ürün sayfanız okunuyor."} />
+            <Waiting waiting={!kit.product && live} text="Ürün sayfanız okunuyor." stopped={kit.product ? "Sitede fotoğraf bulunamadı." : "Ürün sayfanız okunamadı."} />
           )}
         </figure>
         <figure className="relative h-full w-full shrink-0" aria-label="Üretilen kullanım sahnesi" aria-hidden={idx !== 1}>
@@ -48,14 +63,19 @@ export function MediaPanel({ kit, imageStep, videoStep }: { kit: Kit; imageStep:
             // eslint-disable-next-line @next/next/no-img-element
             <img src={img.url} alt={`${name} kullanım sahnesi`} className="h-full w-full object-cover" draggable={false} />
           ) : (
-            <Waiting step={imageStep} text="Gerçek fotoğraftan kullanım sahnesi üretiliyor. Genelde 15 saniye sürer." />
+            <Waiting waiting={imagePhase === "waiting"} text="Gerçek fotoğraftan kullanım sahnesi üretiliyor. Genelde 15 saniye sürer." stopped={`Sahne üretilemedi${imageNote ? `: ${imageNote}` : "."}`} />
           )}
         </figure>
         <figure className="relative h-full w-full shrink-0 bg-ink" aria-label="Video" aria-hidden={idx !== 2}>
           {vid.url ? (
             <video src={vid.url} poster={vid.posterUrl ?? img.url} controls muted loop playsInline autoPlay={idx === 2} className="h-full w-full object-cover" />
           ) : (
-            <Waiting dark step={videoStep} text={img.url ? "Video sahneden üretiliyor. Genelde 10 saniye sürer." : "Video, sahne görseli hazır olunca başlar."} />
+            <Waiting
+              dark
+              waiting={videoPhase === "waiting"}
+              text={img.url ? "Video sahneden üretiliyor. Genelde 10 saniye sürer." : "Video, sahne görseli hazır olunca başlar."}
+              stopped={`Video üretilemedi${videoNote ? `: ${videoNote}` : "."}`}
+            />
           )}
         </figure>
       </div>
@@ -84,17 +104,16 @@ export function MediaPanel({ kit, imageStep, videoStep }: { kit: Kit; imageStep:
   );
 }
 
-function Waiting({ step, text, dark }: { step?: Step; text: string; dark?: boolean }) {
-  const failed = step && (step.status === "failed" || step.status === "skipped");
+function Waiting({ waiting, text, stopped, dark }: { waiting: boolean; text: string; stopped: string; dark?: boolean }) {
   return (
     <div className={`grid h-full place-items-center p-8 text-center ${dark ? "text-[#c3ccc6]" : "text-ink-2"}`}>
       <div className="max-w-[30ch]">
-        {!failed && (
+        {waiting && (
           <span className={`mx-auto mb-3 block h-1 w-28 overflow-hidden rounded-full ${dark ? "bg-[#2d3933]" : "bg-rule"}`} aria-hidden>
-            <span className={`block h-full w-1/3 animate-[slide_1.4s_var(--ease-out)_infinite] rounded-full ${dark ? "bg-sheet" : "bg-ink"}`} />
+            <span className={`block h-full w-1/3 animate-[slide_1.4s_var(--ease-out)_infinite] rounded-full motion-reduce:animate-none ${dark ? "bg-sheet" : "bg-ink"}`} />
           </span>
         )}
-        <p className="text-[0.93rem]">{failed ? `Üretilemedi${step?.note ? `: ${step.note}` : "."}` : text}</p>
+        <p className="text-[0.93rem]">{waiting ? text : stopped}</p>
       </div>
     </div>
   );

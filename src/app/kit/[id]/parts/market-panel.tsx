@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import { siteMeta } from "@/lib/site-logos";
-import { scanView, type MarketView, type Row } from "@/lib/view";
+import { scanView, verdictOf, type MarketView, type Phase, type Row } from "@/lib/view";
 import { SiteLogo } from "./icons";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -14,12 +14,14 @@ const STOCK_DOT = (r: Row) => (r.inStock === false ? "out" : r.inStock == null ?
 export function MarketPanel({
   kit,
   step,
+  phase,
   market,
   selected,
   onSelect,
 }: {
   kit: Kit;
   step: Step;
+  phase: Phase;
   market: MarketView | null;
   selected: string | null;
   onSelect: (siteKey: string | null) => void;
@@ -30,14 +32,12 @@ export function MarketPanel({
   const meta =
     [scan.searched.length ? `${scan.searched.length} sitede arandı` : "", market ? `${platforms} pazaryerinde ${others.length} teklif` : ""]
       .filter(Boolean)
-      .join(", ") || (step.status === "running" || step.status === "pending" ? "Arama planı hazırlanıyor" : "");
+      .join(", ") || (phase === "waiting" ? "Arama planı hazırlanıyor" : "");
   return (
     <section aria-label="Pazar" className="flex-none rounded-[14px] border border-rule bg-sheet px-5 pt-4 pb-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <Verdict market={market} step={step} />
-        <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">
-          {meta}
-        </span>
+        <Verdict market={market} step={step} phase={phase} />
+        <span className="num text-[0.78rem] whitespace-nowrap text-ink-2">{meta}</span>
       </div>
       {market ? (
         <>
@@ -45,41 +45,47 @@ export function MarketPanel({
           <Rows market={market} selected={selected} onSelect={onSelect} />
         </>
       ) : (
-        <ScanWall kit={kit} step={step} />
+        <ScanWall kit={kit} phase={phase} />
       )}
     </section>
   );
 }
 
-function Verdict({ market, step }: { market: MarketView | null; step: Step }) {
+function Verdict({ market, step, phase }: { market: MarketView | null; step: Step; phase: Phase }) {
   if (!market) {
-    const failed = step.status === "failed" || step.status === "skipped";
     return (
       <p className="font-display text-[1.15rem] leading-snug font-semibold text-ink-2">
-        {failed ? `Pazar okunamadı${step.note ? `: ${step.note}` : "."}` : "Aynı ürün pazaryerlerinde aranıyor."}
+        {phase === "waiting"
+          ? "Aynı ürün pazaryerlerinde aranıyor."
+          : phase === "done"
+            ? "Pazaryerlerinde bu ürün için fiyat bulunamadı."
+            : `Pazar okunamadı${step.note ? `: ${step.note}` : "."}`}
       </p>
     );
   }
-  const { deltaPct: d, cheaperCount: n, sameCount: same, cheapest, sourcePrice } = market;
+  const { deltaPct: d, cheaperCount: n, sameCount: same, cheapest } = market;
+  const kind = verdictOf(market);
   const below = d != null && d < 0 ? <>, ortancanın <b className="text-praise">%{Math.abs(d)} altında</b></> : null;
   return (
     <p className="max-w-[56ch] font-display text-[1.15rem] leading-snug font-semibold">
-      {sourcePrice == null ? (
+      {kind === "unread" ? (
         <>Sayfanızda fiyat okunamadı. </>
-      ) : n === 0 && same === 0 ? (
+      ) : kind === "alone" ? (
+        <>Pazarda karşılaştırılacak fiyat bulunamadı. </>
+      ) : kind === "cheapest" ? (
         <>En ucuz sizsiniz{below}. </>
-      ) : n === 0 ? (
+      ) : kind === "tied" ? (
         <>
-          En ucuz fiyat sizde{below}. <span className="text-ink-2">{same} satıcı aynı fiyatta.</span>
+          En ucuz fiyat sizde{below}. <span className="text-ink-2">{same} teklif aynı fiyatta.</span>
         </>
       ) : (
         <>
           Fiyatınız ortancanın{" "}
           {d != null && d > 0 ? <b className="text-complaint">%{d} üstünde</b> : d != null && d < 0 ? <b className="text-praise">%{Math.abs(d)} altında</b> : <b>seviyesinde</b>}.{" "}
-          <b>{n} satıcı</b> sizden ucuz.{" "}
+          <b>{n} teklif</b> sizden ucuz.{" "}
         </>
       )}
-      {cheapest && (sourcePrice == null || n > 0) && (
+      {cheapest && (kind === "unread" || kind === "above") && (
         <span className="text-ink-2">
           En ucuz teklif: {cheapest.platform}, <b className="num text-ink">{fmtTL(cheapest.price)}</b>.
         </span>
@@ -88,16 +94,16 @@ function Verdict({ market, step }: { market: MarketView | null; step: Step }) {
   );
 }
 
-function ScanWall({ kit, step }: { kit: Kit; step: Step }) {
-  const calls = (kit.calls ?? []).filter((c) => c.tool === "Scrape.do");
+function ScanWall({ kit, phase }: { kit: Kit; phase: Phase }) {
   const hosts: { host: string; ok: boolean }[] = [];
-  for (const c of calls) {
+  for (const c of kit.calls ?? []) {
+    if (c.tool !== "Scrape.do") continue;
     const h = c.target.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?]/)[0];
     const prev = hosts.find((x) => x.host === h);
     if (prev) prev.ok ||= c.ok;
     else hosts.push({ host: h, ok: c.ok });
   }
-  const reduce = useReducedMotion();
+  if (!hosts.length && phase !== "waiting") return null;
   return (
     <div className="mt-3 mb-1 min-h-[120px]">
       <ul className="flex flex-wrap gap-2">
@@ -107,7 +113,7 @@ function ScanWall({ kit, step }: { kit: Kit; step: Step }) {
             return (
               <motion.li
                 key={host}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.96 }}
+                initial={{ opacity: 0, y: 6, scale: 0.96 }}
                 animate={{ opacity: ok ? 1 : 0.55, y: 0, scale: 1 }}
                 transition={{ duration: 0.28, ease: EASE }}
                 className="flex items-center gap-2 rounded-full border border-rule bg-white py-1 pr-3 pl-1 text-[0.85rem]"
@@ -119,7 +125,7 @@ function ScanWall({ kit, step }: { kit: Kit; step: Step }) {
             );
           })}
         </AnimatePresence>
-        {step.status !== "failed" && (
+        {phase === "waiting" && (
           <li className="flex items-center gap-2 rounded-full border border-dashed border-rule-strong py-1 pr-3 pl-1 text-[0.85rem] text-ink-2">
             <span className="relative grid h-6 w-6 place-items-center">
               <span className="pulse relative h-2.5 w-2.5 rounded-full bg-ink" />
@@ -168,11 +174,11 @@ function PriceStrip({ market, selected, onSelect }: { market: MarketView; select
   const you = dots.find((d) => d.r.isSource);
 
   return (
-    <div ref={box} className="relative mt-2 mb-1 h-[68px]" role="img" aria-label={`Fiyat çizgisi: ${fmtTL(lo)} ile ${fmtTL(hi)} arası, ortanca ${fmtTL(median)}`}>
+    <div ref={box} className="relative mt-2 mb-1 h-[68px]" role="group" aria-label={`Fiyat çizgisi: ${fmtTL(lo)} ile ${fmtTL(hi)} arası, ortanca ${fmtTL(median)}`}>
       {w > 0 && (
         <>
-          <div className="absolute right-0 left-0 h-[2px] rounded-full bg-rule" style={{ top: ty - 1 }} />
-          <div className="absolute h-[22px] border-l-[1.5px] border-dashed border-ink" style={{ left: ax, top: 11 }} />
+          <div className="absolute right-0 left-0 h-[2px] rounded-full bg-rule" style={{ top: ty - 1 }} aria-hidden />
+          <div className="absolute h-[22px] border-l-[1.5px] border-dashed border-ink" style={{ left: ax, top: 11 }} aria-hidden />
           <span className="num absolute top-[50px] -translate-x-1/2 text-[0.72rem] font-semibold whitespace-nowrap" style={{ left: Math.min(Math.max(ax, 60), w - 60) }}>
             Ortanca {fmtTL(median)}
           </span>
@@ -187,27 +193,30 @@ function PriceStrip({ market, selected, onSelect }: { market: MarketView; select
               <motion.button
                 key={r.key}
                 type="button"
-                aria-label={`${r.isSource ? "Sizin fiyatınız" : r.platform}, ${fmtTL(r.price!)}`}
-                className={`absolute rounded-full ${
-                  r.isSource
-                    ? "z-[3] bg-marker shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]"
-                    : state === "in"
-                      ? "bg-praise shadow-[0_0_0_2px_var(--sheet)]"
-                      : state === "out"
-                        ? "bg-sheet shadow-[inset_0_0_0_2px_var(--ink-3),0_0_0_2px_var(--sheet)]"
-                        : "bg-ink-3 shadow-[0_0_0_2px_var(--sheet)]"
-                } ${selected === key ? "z-[2] outline-2 outline-offset-2 outline-ink" : ""}`}
+                tabIndex={-1}
+                aria-hidden
+                className={`absolute rounded-full ${r.isSource ? "z-[3]" : ""} ${selected === key ? "z-[2] outline-2 outline-offset-2 outline-ink" : ""}`}
                 style={{ left: px - sz / 2, top: y - sz / 2, width: sz, height: sz }}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                animate={{ opacity: dim ? 0.25 : 1, y: 0 }}
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, ease: EASE, delay: reduce ? 0 : r.isSource ? 0.25 + dots.length * 0.03 : i * 0.03 }}
-                whileHover={reduce ? undefined : { scale: 1.35 }}
+                whileHover={{ scale: 1.35 }}
                 onMouseEnter={() => setTip({ r, x: px, y: y - sz / 2 })}
                 onMouseLeave={() => setTip(null)}
-                onFocus={() => setTip({ r, x: px, y: y - sz / 2 })}
-                onBlur={() => setTip(null)}
                 onClick={() => !r.isSource && onSelect(selected === key ? null : key)}
-              />
+              >
+                <span
+                  className={`block h-full w-full rounded-full transition-opacity duration-150 ${dim ? "opacity-25" : ""} ${
+                    r.isSource
+                      ? "bg-marker shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]"
+                      : state === "in"
+                        ? "bg-praise shadow-[0_0_0_2px_var(--sheet)]"
+                        : state === "out"
+                          ? "bg-sheet shadow-[inset_0_0_0_2px_var(--ink-3),0_0_0_2px_var(--sheet)]"
+                          : "bg-ink-3 shadow-[0_0_0_2px_var(--sheet)]"
+                  }`}
+                />
+              </motion.button>
             );
           })}
 
@@ -233,6 +242,7 @@ function PriceStrip({ market, selected, onSelect }: { market: MarketView; select
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
+                aria-hidden
               >
                 <b className="block text-[0.85rem]">{tip.r.isSource ? "Sizin sayfanız" : tip.r.platform}</b>
                 {tip.r.seller && !tip.r.isSource && <span className="block text-[0.75rem] text-[#c3ccc6]">{tip.r.seller}</span>}
@@ -252,27 +262,30 @@ function Rows({ market, selected, onSelect }: { market: MarketView; selected: st
   const rows = market.rows;
   const n = Math.ceil(rows.length / 2);
   return (
-    <ul className="scroll-quiet grid grid-cols-1 sm:grid-flow-col sm:gap-x-7 min-[1100px]:max-h-[232px] min-[1100px]:overflow-auto" style={{ gridTemplateRows: `repeat(${n}, auto)` }}>
+    <ul
+      className="scroll-quiet grid grid-cols-1 sm:grid-flow-col sm:grid-cols-2 sm:gap-x-7 sm:[grid-template-rows:repeat(var(--rows),auto)] min-[1100px]:max-h-[232px] min-[1100px]:overflow-auto"
+      style={{ "--rows": n } as React.CSSProperties}
+    >
       {rows.map((r, i) => {
         const m = siteMeta(r.platform);
         const sel = selected === m.key;
         const dim = selected && !sel && !r.isSource;
+        const cheapest = r.price != null && !r.outlier && r.price === market.lo;
         return (
           <motion.li
             key={r.key}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-            animate={{ opacity: dim ? 0.45 : 1, y: 0 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: EASE, delay: reduce ? 0 : 0.15 + i * 0.035 }}
-            className="border-t border-rule [&:nth-child(1)]:border-t-0"
-            style={{ borderTopWidth: i % n === 0 ? 0 : undefined }}
+            className={`border-t border-rule ${i === 0 ? "border-t-0" : ""} ${i === n ? "sm:border-t-0" : ""}`}
           >
             <button
               type="button"
               disabled={r.isSource}
               onClick={() => onSelect(sel ? null : m.key)}
-              aria-pressed={sel}
+              aria-pressed={r.isSource ? undefined : sel}
               title={r.isSource ? undefined : `${m.name}: yorumlarını göster`}
-              className={`grid w-full grid-cols-[22px_minmax(0,1fr)_auto_78px] items-center gap-2.5 rounded-[8px] px-1.5 py-[5px] text-left transition-colors duration-150 ${
+              className={`grid w-full grid-cols-[22px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-[8px] px-1.5 py-[5px] text-left transition-[background-color,opacity] duration-150 ${dim ? "opacity-45" : ""} ${
                 sel ? "bg-paper shadow-[inset_0_0_0_1.5px_var(--ink)]" : r.isSource ? "bg-paper" : "hover:bg-paper"
               }`}
             >
@@ -281,10 +294,10 @@ function Rows({ market, selected, onSelect }: { market: MarketView; selected: st
                 <b className="mr-1.5 text-[0.88rem] font-semibold text-ink">{r.isSource ? "Sizin sayfanız" : m.name}</b>
                 {r.isSource ? m.name : r.inStock === false ? <span className="font-semibold text-ink-3">Tükendi</span> : r.seller}
               </span>
-              <span className={`num text-[0.75rem] whitespace-nowrap ${r.outlier ? "text-ink-3" : r.deltaPct === 0 ? "font-semibold text-praise" : (r.deltaPct ?? 0) >= 20 ? "font-semibold text-complaint" : "text-ink-2"}`}>
-                {r.price == null || r.isSource ? "" : r.outlier ? "hesaba katılmadı" : r.deltaPct === 0 ? "En ucuz" : `+%${r.deltaPct}`}
+              <span className={`num text-[0.75rem] whitespace-nowrap ${r.outlier ? "text-ink-3" : cheapest ? "font-semibold text-praise" : (r.deltaPct ?? 0) >= 20 ? "font-semibold text-complaint" : "text-ink-2"}`}>
+                {r.price == null || r.isSource ? "" : r.outlier ? "hesaba katılmadı" : cheapest ? "En ucuz" : `+%${r.deltaPct}`}
               </span>
-              <span className={`num text-right text-[0.88rem] font-semibold whitespace-nowrap ${r.outlier ? "text-ink-3 line-through" : ""}`}>
+              <span className={`num min-w-[78px] text-right text-[0.88rem] font-semibold whitespace-nowrap ${r.outlier ? "text-ink-3 line-through" : ""}`}>
                 {r.price == null ? <span className="font-normal text-ink-3">okunamadı</span> : r.isSource ? <span className="rounded-[4px] bg-marker px-1">{fmtTL(r.price)}</span> : fmtTL(r.price)}
               </span>
             </button>

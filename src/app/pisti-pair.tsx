@@ -1,12 +1,11 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 
 const YOU = { site: "arzum.com.tr", label: "Sizin sayfanız", price: "3.299 TL" };
 const THEM = { site: "Hepsiburada", seller: "Med Shop", price: "1.684 TL", logo: "/logos/hepsiburada.com.png" };
 
 export function PistiPair() {
-  const reduce = useReducedMotion();
   const ease = [0.23, 1, 0.32, 1] as const;
 
   return (
@@ -14,8 +13,8 @@ export function PistiPair() {
       <div className="relative h-[330px] sm:h-[360px]">
         <motion.div
           className="playing-card absolute top-8 left-0 flex h-[280px] w-[200px] flex-col p-4 sm:h-[300px] sm:w-[214px]"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, rotate: -7 }}
-          animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, rotate: -7 }}
+          initial={{ opacity: 0, y: 14, rotate: -7 }}
+          animate={{ opacity: 1, y: 0, rotate: -7 }}
           transition={{ duration: 0.45, ease }}
         >
           <CardIndex price={YOU.price} mono="Siz" />
@@ -31,9 +30,9 @@ export function PistiPair() {
 
         <motion.div
           className="playing-card absolute top-0 left-[128px] flex sm:left-[150px] h-[280px] w-[200px] flex-col p-4 sm:h-[300px] sm:w-[214px]"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, x: 70, y: -40, rotate: 18 }}
-          animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, rotate: 6 }}
-          transition={reduce ? { duration: 0.3, delay: 0.2 } : { type: "spring", stiffness: 260, damping: 24, delay: 0.45 }}
+          initial={{ opacity: 0, x: 70, y: -40, rotate: 18 }}
+          animate={{ opacity: 1, x: 0, y: 0, rotate: 6 }}
+          transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.45 }}
         >
           <CardIndex price={THEM.price} logo={THEM.logo} />
           <div className="flex flex-1 flex-col items-center justify-center text-center">
@@ -47,15 +46,15 @@ export function PistiPair() {
 
         <motion.span
           className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-ink px-4 py-1.5 font-display text-[1.05rem] font-bold text-sheet"
-          initial={{ opacity: 0, scale: reduce ? 1 : 0.92 }}
+          initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.25, ease, delay: reduce ? 0.3 : 0.95 }}
+          transition={{ duration: 0.25, ease, delay: 0.95 }}
         >
           Pişti
         </motion.span>
       </div>
       <figcaption className="mt-4 text-[0.92rem] leading-relaxed text-ink-2">
-        Örnek, 2 Aralık: Arzum Okka Minio kendi sitesinde 3.299 TL. Pazaryerlerinde 14 satıcı aynı ürünü daha ucuza satıyor, ortanca 1.745 TL.
+        Örnek, 2 Aralık: Arzum Okka Minio kendi sitesinde 3.299 TL. Pazaryerlerinde 14 teklif daha ucuz, ortanca 1.745 TL.
       </figcaption>
     </figure>
   );

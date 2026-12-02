@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useRef } from "react";
 import type { Insight, Kit, Step } from "@/lib/kit";
 import { siteMeta } from "@/lib/site-logos";
-import { platformOf } from "@/lib/view";
+import { platformOf, type Phase } from "@/lib/view";
 import { fmtInt, type InsightRef } from "./format";
 import { Icon, iconFor, SiteLogo } from "./icons";
 
@@ -26,23 +26,26 @@ const arrow = (
 export function VoicePanel({
   kit,
   step,
+  phase,
   selected,
   onSelect,
   highlight,
 }: {
   kit: Kit;
   step: Step;
+  phase: Phase;
   selected: string | null;
   onSelect: (siteKey: string | null) => void;
   highlight: InsightRef | null;
 }) {
   const v = kit.voice;
-  const failed = step.status === "failed" || step.status === "skipped";
-  const site = selected ? siteMeta(selected) : null;
+  const waiting = phase === "waiting";
   const fromSite = (i: Insight) => i.evidence.filter((e) => siteMeta(e.site).key === selected);
   const quotesHere = v && selected ? [...v.praised, ...v.complaints, ...v.questions].reduce((n, i) => n + fromSite(i).length, 0) : 0;
   const offer = selected ? kit.offers.find((o) => siteMeta(platformOf(o).platform).key === selected) : undefined;
-  const siteUrl = offer?.url ?? (v && selected ? [...v.praised, ...v.complaints, ...v.questions].flatMap(fromSite)[0]?.sourceUrl : undefined);
+  const firstQuote = v && selected ? [...v.praised, ...v.complaints, ...v.questions].flatMap(fromSite)[0] : undefined;
+  const siteUrl = offer?.url ?? firstQuote?.sourceUrl;
+  const site = selected ? siteMeta(offer ? platformOf(offer).platform : (firstQuote?.site ?? selected)) : null;
 
   return (
     <section aria-label="Müşteri sesi" className="flex min-h-0 flex-1 flex-col rounded-[14px] border border-rule bg-sheet">
@@ -66,8 +69,8 @@ export function VoicePanel({
         ) : (
           <>
             <b className="text-[0.9rem] text-ink">Müşteri sesi</b>
-            <span className="num">{v ? (v.reviewCount ? `${fmtInt(v.reviewCount)} yorum ve soru okundu` : "Yorum bulunamadı") : ""}</span>
-            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir satıcının yorumları için pazarda satırına tıklayın</span>}
+            <span className="num">{v ? (v.reviewCount ? `${fmtInt(v.reviewCount)} yorum okundu` : "Yorum bulunamadı") : ""}</span>
+            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar listesinde bir satıra tıklayın</span>}
           </>
         )}
       </div>
@@ -79,7 +82,7 @@ export function VoicePanel({
             const shown = selected ? all.filter(({ ins }) => fromSite(ins).length > 0) : all;
             const max = Math.max(1, ...shown.map(({ ins }) => ins.mentions));
             return (
-              <div key={c.group} className="scroll-quiet min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 max-md:border-t md:[&+&]:border-l">
+              <div key={c.group} className="scroll-quiet relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 max-md:border-t md:[&+&]:border-l">
                 <div className="mb-1 flex items-baseline justify-between gap-2">
                   <h2 className={`flex items-center gap-1.5 text-[0.9rem] font-bold ${c.tone}`}>
                     <Icon name={c.icon} className="h-[17px] w-[17px]" />
@@ -109,15 +112,15 @@ export function VoicePanel({
       ) : (
         <div className="grid flex-1 place-items-center p-8 text-center text-[0.93rem] text-ink-2">
           <div className="max-w-[34ch]">
-            {!failed && (
+            {waiting && (
               <span className="mx-auto mb-3 block h-1 w-28 overflow-hidden rounded-full bg-rule" aria-hidden>
-                <span className="block h-full w-1/3 animate-[slide_1.4s_var(--ease-out)_infinite] rounded-full bg-ink" />
+                <span className="block h-full w-1/3 animate-[slide_1.4s_var(--ease-out)_infinite] rounded-full bg-ink motion-reduce:animate-none" />
               </span>
             )}
             <p>
-              {failed
-                ? `Müşteri sesi çıkarılamadı${step.note ? `: ${step.note}` : "."}`
-                : "Pazaryerlerindeki yorumlar ve sorular okunuyor. Övülen, şikâyet edilen ve sorulan konular burada toplanır."}
+              {waiting
+                ? "Pazaryerlerindeki yorumlar ve sorular okunuyor. Övülen, şikâyet edilen ve sorulan konular burada toplanır."
+                : `Müşteri sesi çıkarılamadı${step.note ? `: ${step.note}` : "."}`}
             </p>
           </div>
         </div>
@@ -142,7 +145,14 @@ function Item({
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   useEffect(() => {
-    if (lit) ref.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    const el = ref.current;
+    const col = el?.offsetParent as HTMLElement | null;
+    if (!lit || !el || !col || col.scrollHeight <= col.clientHeight) return;
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    const behavior = reduce ? "auto" : "smooth";
+    if (top < col.scrollTop) col.scrollTo({ top: top - 8, behavior });
+    else if (bottom > col.scrollTop + col.clientHeight) col.scrollTo({ top: bottom - col.clientHeight + 8, behavior });
   }, [lit, reduce]);
   const q = quotes[0];
   return (
@@ -165,7 +175,7 @@ function Item({
         <span className="mt-1.5 mb-1.5 block h-[3px] overflow-hidden rounded-full bg-rule" aria-hidden>
           <motion.span
             className={`block h-full origin-left rounded-full ${col.bar}`}
-            initial={reduce ? false : { scaleX: 0 }}
+            initial={{ scaleX: 0 }}
             animate={{ scaleX: ins.mentions / max }}
             transition={{ duration: 0.4, ease: EASE }}
           />

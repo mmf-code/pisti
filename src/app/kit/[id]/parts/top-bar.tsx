@@ -5,6 +5,7 @@ import { Wordmark } from "@/app/wordmark";
 import type { Kit, Step } from "@/lib/kit";
 import { secs } from "./format";
 
+const SAY: Record<Step["status"], string> = { done: "tamam", running: "sürüyor", failed: "başarısız", skipped: "atlandı", pending: "sırada" };
 const SEG: Record<Step["status"], string> = {
   done: "bg-[#8fd1ad]",
   running: "bg-sheet animate-pulse",
@@ -40,14 +41,16 @@ export function TopBar({ kit, live, elapsed }: { kit: Kit; live: boolean; elapse
             {kit.steps.map((s) => (
               <li key={s.id} className={`h-1.5 w-4 rounded-[2px] transition-colors duration-300 ${SEG[s.status]}`}>
                 <span className="sr-only">
-                  {s.label}: {s.status}
+                  {s.label}: {SAY[s.status]}
                 </span>
               </li>
             ))}
           </ol>
-          <span className="num truncate text-[0.82rem] text-[#c3ccc6]" aria-live="polite">
+          <span className="num flex min-w-0 text-[0.82rem] text-[#c3ccc6]">
             {live && <span className="mr-1.5 text-sheet">{secs(elapsed)}</span>}
-            {status}
+            <span className="truncate" aria-live="polite">
+              {status}
+            </span>
           </span>
         </div>
 

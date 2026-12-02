@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
-import type { MarketView } from "@/lib/view";
-import { fixesOf, fmtInt, host, type InsightRef, type PageFixes } from "./format";
+import { fixesOf, type MarketView, type PageFixes, type Phase } from "@/lib/view";
+import { fmtInt, host, type InsightRef } from "./format";
 
 function CopyButton({ text, label = "Kopyala", className = "" }: { text: string; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
@@ -32,18 +32,19 @@ function CopyButton({ text, label = "Kopyala", className = "" }: { text: string;
 export function CopyPanel({
   kit,
   step,
+  phase,
   market,
   onHover,
 }: {
   kit: Kit;
   step: Step;
+  phase: Phase;
   market: MarketView | null;
   onHover: (r: InsightRef | null) => void;
 }) {
   const p = kit.product;
   const c = kit.copy;
   const fixes = fixesOf(kit);
-  const failed = step.status === "failed" || step.status === "skipped";
 
   return (
     <>
@@ -99,7 +100,7 @@ export function CopyPanel({
           </>
         ) : (
           <div className="rounded-[10px] border border-dashed border-rule-strong px-4 py-5 text-[0.93rem] text-ink-2">
-            {failed
+            {phase !== "waiting"
               ? `Sayfa metni yazılamadı${step.note ? `: ${step.note}` : "."}`
               : p
                 ? "Müşteri sesine göre sayfanız için başlık ve açıklama yazılıyor."
@@ -179,7 +180,7 @@ function FixList({ fixes, onHover }: { fixes: PageFixes; onHover: (r: InsightRef
                 </p>
                 {f.evidence[0] && (
                   <a href={f.evidence[0].sourceUrl} target="_blank" rel="noreferrer" className="num shrink-0 text-[0.78rem] text-ink-2 underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                    {f.mentions} kanıt
+                    {f.mentions} yorumda geçiyor
                   </a>
                 )}
               </div>

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Kit, Offer } from "./kit";
 import { siteMeta } from "./site-logos.ts";
-import { marketView, platformOf, scanView } from "./view.ts";
+import { fixesOf, marketView, platformOf, scanView, stepPhase, verdictOf } from "./view.ts";
 
 const offer = (o: Partial<Offer>): Offer => ({
   site: "Trendyol",
@@ -110,4 +110,68 @@ test("marketView counts kept sellers at exactly your price as ties, not as cheap
   const v = marketView(kitWith(offers, { min: 11499, max: 11999, median: 11749, sourcePrice: 11499, positionPct: 0, siteCount: 2, summary: "" }));
   assert.equal(v?.cheaperCount, 0);
   assert.equal(v?.sameCount, 1);
+});
+
+const step = (status: Kit["steps"][number]["status"]): Kit["steps"][number] => ({ id: "sources", label: "Kaynakları tara", sponsor: "Wiro + Scrape.do", status });
+
+test("stepPhase waits only while the kit is live and the step has not ended", () => {
+  assert.equal(stepPhase(step("running"), true), "waiting");
+  assert.equal(stepPhase(step("pending"), true), "waiting");
+  assert.equal(stepPhase(step("done"), true), "done");
+});
+
+test("stepPhase treats a step the finished kit never ran as failed, not waiting", () => {
+  assert.equal(stepPhase(step("pending"), false), "failed");
+  assert.equal(stepPhase(step("running"), false), "failed");
+  assert.equal(stepPhase(step("skipped"), false), "failed");
+  assert.equal(stepPhase(step("failed"), true), "failed");
+  assert.equal(stepPhase(undefined, false), "failed");
+});
+
+test("verdictOf says there is nothing to compare when only your price was read", () => {
+  const v = marketView(kitWith([offer({ site: "Arzum", price: 3299, isSource: true }), offer({ site: "Trendyol/A", price: null })], { min: 3299, max: 3299, median: 3299, sourcePrice: 3299, positionPct: 0, siteCount: 1, summary: "" }));
+  assert.equal(v?.keptCount, 0);
+  assert.equal(verdictOf(v!), "alone");
+});
+
+test("verdictOf separates cheapest, tied, above and unread prices", () => {
+  const base = { min: 100, max: 300, median: 200, positionPct: 0, siteCount: 2, summary: "" };
+  const make = (you: number | null, others: number[]) =>
+    marketView(kitWith([offer({ site: "Arzum", price: you, isSource: true }), ...others.map((p, i) => offer({ site: `Trendyol/S${i}`, price: p }))], { ...base, sourcePrice: you }))!;
+  assert.equal(verdictOf(make(100, [200, 300])), "cheapest");
+  assert.equal(verdictOf(make(100, [100, 300])), "tied");
+  assert.equal(verdictOf(make(250, [100, 300])), "above");
+  assert.equal(verdictOf(make(null, [100, 300])), "unread");
+});
+
+test("siteMeta keeps unrelated shops that only share a first word with a marketplace", () => {
+  for (const [name, notKey] of [
+    ["Dr. Kozmetik", "dr.com.tr"],
+    ["Troy Bilişim", "troyestore.com"],
+    ["Vatan Elektronik", "vatanbilgisayar.com"],
+    ["Trendyol Go", "trendyol.com"],
+  ] as const) {
+    const m = siteMeta(name);
+    assert.notEqual(m.key, notKey, name);
+    assert.equal(m.name, name);
+  }
+});
+
+test("siteMeta still maps hosts, registry names and pipeline aliases", () => {
+  assert.equal(siteMeta("amazon.com.tr/s?k=x").key, "amazon.com.tr");
+  assert.equal(siteMeta("Amazon.com.tr").key, "amazon.com.tr");
+  assert.equal(siteMeta("Amazon Türkiye").key, "amazon.com.tr");
+  assert.equal(siteMeta("D&R").key, "dr.com.tr");
+  assert.equal(siteMeta("Pttavm").key, "pttavm.com");
+});
+
+test("fixesOf ignores a fixes value without an items list instead of crashing the screen", () => {
+  const k = kitWith([], undefined) as Kit & { fixes?: unknown };
+  assert.equal(fixesOf(k), undefined);
+  k.fixes = { pageRead: true };
+  assert.equal(fixesOf(k), undefined);
+  k.fixes = { pageRead: true, items: [{ id: "F1", evidence: "x" }] };
+  assert.equal(fixesOf(k), undefined);
+  k.fixes = { pageRead: false, items: [] };
+  assert.deepEqual(fixesOf(k), { pageRead: false, items: [] });
 });

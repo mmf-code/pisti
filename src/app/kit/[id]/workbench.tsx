@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Kit, StepId } from "@/lib/kit";
-import { marketView } from "@/lib/view";
+import { marketView, stepPhase } from "@/lib/view";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
@@ -54,18 +54,33 @@ export function Workbench({ initial }: { initial: Kit }) {
   const step = (id: StepId) => kit.steps.find((s) => s.id === id)!;
   const discover = step("discover");
   const marketStep = discover.status === "failed" ? discover : step("sources");
+  const phase = (id: StepId) => stepPhase(step(id), live);
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper min-[1100px]:h-dvh min-[1100px]:overflow-hidden">
       <TopBar kit={kit} live={live} elapsed={totalMs(kit, now)} />
+      {!live && kit.status === "failed" && (
+        <div role="status" className="mx-3 mt-3 flex flex-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[12px] border border-complaint/40 bg-sheet px-4 py-2.5 text-[0.88rem] sm:mx-4">
+          <b className="text-complaint">Tarama yarıda kaldı.</b>
+          <span className="text-ink-2">Okunabilen kısım aşağıda. Linki yukarıdan yeniden taratabilirsiniz.</span>
+          {kit.errors.length > 0 && <span className="basis-full font-mono text-[0.75rem] break-words text-ink-3">{kit.errors.join("; ")}</span>}
+        </div>
+      )}
       <main className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
-          <MediaPanel kit={kit} imageStep={step("image")} videoStep={step("video")} />
-          <CopyPanel kit={kit} step={step("copy")} market={market} onHover={setHighlight} />
+          <MediaPanel
+            kit={kit}
+            live={live}
+            imagePhase={phase("image")}
+            videoPhase={phase("video")}
+            imageNote={step("image").note}
+            videoNote={step("video").note}
+          />
+          <CopyPanel kit={kit} step={step("copy")} phase={phase("copy")} market={market} onHover={setHighlight} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0">
-          <MarketPanel kit={kit} step={marketStep} market={market} selected={selected} onSelect={setSelected} />
-          <VoicePanel kit={kit} step={step("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
+          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} />
+          <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
         </div>
       </main>
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />

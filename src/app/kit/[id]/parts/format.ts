@@ -24,25 +24,4 @@ export function totalMs(kit: Kit, now: number) {
   return Math.max(...ended, kit.updatedAt) - kit.createdAt;
 }
 
-export type PageFixes = {
-  pageRead: boolean;
-  items: {
-    id: string;
-    topic: string;
-    signal: "question" | "complaint" | "praise";
-    insight: { group: "praised" | "complaints" | "questions"; index: number };
-    mentions: number;
-    evidence: { quote: string; sourceUrl: string; site: string }[];
-    onPage: string | null;
-    action: "add" | "rewrite" | "answer";
-    where: "title" | "description" | "bullet" | "faq";
-    text: string;
-    question?: string;
-  }[];
-};
-
 export type InsightRef = { group: "praised" | "complaints" | "questions"; index: number };
-
-export function fixesOf(kit: Kit): PageFixes | undefined {
-  return (kit as Kit & { fixes?: PageFixes }).fixes;
-}
