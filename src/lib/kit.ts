@@ -102,6 +102,7 @@ export type Kit = {
     faq: { question: string; answer: string };
   };
   media: { image: MediaJob; video: MediaJob };
+  scene?: { summary: string; evidence: Evidence[] };
   sources: SourceTrail[];
   calls?: ToolCall[];
   errors: string[];
