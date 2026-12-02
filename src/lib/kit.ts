@@ -1,6 +1,6 @@
 import type { PageFixes } from "./page-coach";
 
-export type StepId = "source" | "discover" | "sources" | "analysis" | "copy" | "fixes" | "image" | "video";
+export type StepId = "source" | "discover" | "sources" | "analysis" | "signals" | "copy" | "fixes" | "image" | "video";
 
 export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
 
@@ -27,6 +27,32 @@ export type Offer = {
 export type Evidence = { quote: string; sourceUrl: string; site: string };
 
 export type Insight = { title: string; detail: string; mentions: number; evidence: Evidence[] };
+
+export type CorpusItem = {
+  id: string;
+  kind: "review" | "question";
+  text: string;
+  site: string;
+  url: string;
+  step: "source" | "sources";
+};
+
+export type ReasonId = "iade" | "ariza" | "beklenti" | "olcu" | "kargo" | "fiyat";
+
+export type ReasonCount = {
+  id: ReasonId;
+  label: string;
+  count: number;
+  pct: number | null;
+  phrase: string;
+  quotes: { textId: string; quote: string; site: string; url: string }[];
+};
+
+export type ReviewSignals = {
+  reviewCount: number;
+  reasons: ReasonCount[];
+  rejected: number;
+};
 
 export type MediaJob = {
   status: "pending" | "running" | "done" | "failed";
@@ -104,6 +130,8 @@ export type Kit = {
     faq: { question: string; answer: string };
   };
   fixes?: PageFixes;
+  corpus?: CorpusItem[];
+  signals?: ReviewSignals;
   media: { image: MediaJob; video: MediaJob };
   scene?: { summary: string; evidence: Evidence[] };
   sources: SourceTrail[];
@@ -116,6 +144,7 @@ export const STEP_DEFS: Omit<Step, "status">[] = [
   { id: "discover", label: "Seçtiği sitelerde ara", sponsor: "Wiro + Scrape.do" },
   { id: "sources", label: "Kaynakları tara", sponsor: "Wiro + Scrape.do" },
   { id: "analysis", label: "Müşteri sesini analiz et", sponsor: "Wiro" },
+  { id: "signals", label: "İade ve şikâyet sinyallerini say", sponsor: "Wiro" },
   { id: "copy", label: "Ürün sayfası metnini yaz", sponsor: "Wiro" },
   { id: "fixes", label: "Sayfanız için değişiklikleri çıkar", sponsor: "Wiro" },
   { id: "image", label: "Kullanım sahnesi görseli", sponsor: "fal" },
