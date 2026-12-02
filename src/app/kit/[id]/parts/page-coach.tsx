@@ -8,12 +8,18 @@ import type { PageFixes, Phase } from "@/lib/view";
 import { AgentFace } from "./agent-face";
 import { CopyButton } from "./copy-panel";
 import { fmtInt, type InsightRef } from "./format";
+import { Icon, iconFor } from "./icons";
 
 type Fix = PageFixes["items"][number];
 
-const ACTION_TEXT: Record<Fix["action"], string> = { add: "Ekleyin", rewrite: "Değiştirin", answer: "Cevaplayın" };
-const WHERE_TEXT: Record<Fix["where"], string> = { title: "başlık", description: "açıklama", bullet: "madde", faq: "SSS" };
-const SIGNAL_DOT = { praise: "bg-praise", complaint: "bg-complaint", question: "bg-question" } as const;
+const DO_TEXT: Record<Fix["action"], Record<Fix["where"], string>> = {
+  add: { title: "Başlığa ekleyin", description: "Açıklamaya ekleyin", bullet: "Madde ekleyin", faq: "SSS'ye ekleyin" },
+  rewrite: { title: "Başlığı değiştirin", description: "Açıklamayı değiştirin", bullet: "Maddeyi değiştirin", faq: "SSS'yi değiştirin" },
+  answer: { title: "Başlıkta cevaplayın", description: "Açıklamada cevaplayın", bullet: "Maddede cevaplayın", faq: "SSS'de cevaplayın" },
+};
+const DO_ICON: Record<Fix["action"], string> = { add: "plus", rewrite: "edit", answer: "chat" };
+const SIGNAL_ICON = { praise: "up", complaint: "down", question: "ask" } as const;
+const SIGNAL_TONE = { praise: "text-praise", complaint: "text-complaint", question: "text-question" } as const;
 const SIGNAL_SAY = { praise: "Övgü", complaint: "Şikâyet", question: "Soru" } as const;
 
 export const COACH_QUESTION = "Bu içgörüyle ürün sayfam nasıl daha çok satar? Önce hangi değişikliği yapmalıyım, neden?";
@@ -170,13 +176,20 @@ export function PageCoach({
                 <div className="min-w-0">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className={`flex min-w-0 items-center gap-2 font-semibold ${isDone ? "text-ink-3 line-through decoration-rule-strong" : ""}`}>
-                      <span className="num text-[0.82rem] font-medium text-ink-3 no-underline">{i + 1}</span>
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${SIGNAL_DOT[f.signal]}`} role="img" aria-label={SIGNAL_SAY[f.signal]} title={SIGNAL_SAY[f.signal]} />
+                      <span className={`shrink-0 ${SIGNAL_TONE[f.signal]}`} role="img" aria-label={SIGNAL_SAY[f.signal]} title={SIGNAL_SAY[f.signal]}>
+                        <Icon name={iconFor(f.topic) === "dot" ? SIGNAL_ICON[f.signal] : iconFor(f.topic)} className="h-[18px] w-[18px]" />
+                      </span>
                       <span className="min-w-0">{f.topic}</span>
                     </p>
                     {quote && (
-                      <a href={quote.sourceUrl} target="_blank" rel="noreferrer" className="num shrink-0 text-[0.78rem] text-ink-2 underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
-                        {fmtInt(f.mentions)} yorumda geçiyor
+                      <a
+                        href={quote.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={`${fmtInt(f.mentions)} yorumda geçiyor`}
+                        className="num shrink-0 text-[0.78rem] text-ink-2 underline decoration-rule-strong underline-offset-4 hover:decoration-ink"
+                      >
+                        {fmtInt(f.mentions)} yorum
                       </a>
                     )}
                   </div>
@@ -194,14 +207,20 @@ export function PageCoach({
                       )}
                       {fixes.pageRead && (
                         <p className="mt-1 text-[0.84rem] leading-[1.5] text-ink-2">
-                          Sayfanız:{" "}
-                          {f.onPage ? <q className="text-ink">{f.onPage}</q> : <span className="font-semibold text-complaint">bu konuda bir cümle bulunamadı</span>}
+                          {f.onPage ? (
+                            <>
+                              Sayfanız: <q className="text-ink">{f.onPage}</q>
+                            </>
+                          ) : (
+                            <span className="font-semibold text-complaint">Sayfanızda yok</span>
+                          )}
                         </p>
                       )}
                       <p className="mt-2 rounded-[9px] border border-rule bg-white px-3 py-2 text-[0.88rem] leading-[1.5]">
-                        <span className="font-semibold">
-                          {ACTION_TEXT[f.action]} ({WHERE_TEXT[f.where]}):
-                        </span>{" "}
+                        <span className="mr-1 inline-flex items-center gap-1 align-[-0.15em] font-semibold">
+                          <Icon name={DO_ICON[f.action]} className="h-3.5 w-3.5" />
+                          {DO_TEXT[f.action][f.where]}:
+                        </span>
                         {f.where === "faq" && f.question ? `${f.question} ${f.text}` : f.text}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">

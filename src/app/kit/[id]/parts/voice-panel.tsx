@@ -63,8 +63,9 @@ export function VoicePanel({
                   Siteye git {arrow}
                 </a>
               )}
-              <button type="button" onClick={() => onSelect(null)} className="btn h-[30px] min-h-0 border border-rule-strong bg-sheet px-3 text-[0.8rem] hover:border-ink-2">
-                Bütün sitelere dön
+              <button type="button" onClick={() => onSelect(null)} className="btn h-[30px] min-h-0 gap-1.5 border border-rule-strong bg-sheet px-3 text-[0.8rem] hover:border-ink-2">
+                <Icon name="return" className="h-[15px] w-[15px]" />
+                Bütün siteler
               </button>
             </span>
           </>
@@ -72,7 +73,7 @@ export function VoicePanel({
           <>
             <b className="text-[0.9rem] text-ink">Müşteri sesi</b>
             <span className="num">{v ? (v.reviewCount ? (v.partial ? `İlk ${fmtInt(v.reviewCount)} yorum okundu, kalanı okunuyor` : `${fmtInt(v.reviewCount)} yorum okundu`) : "Yorum bulunamadı") : ""}</span>
-            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Bir sitenin yorumları için pazar grafiğinde logosuna tıklayın</span>}
+            {v && <span className="text-ink-3 max-sm:basis-full sm:ml-auto">Siteye göre görmek için grafikte logoya tıklayın</span>}
             {actions}
           </>
         )}
@@ -85,7 +86,7 @@ export function VoicePanel({
             const shown = selected ? all.filter(({ ins }) => fromSite(ins).length > 0) : all;
             const max = Math.max(1, ...shown.map(({ ins }) => ins.mentions));
             return (
-              <div key={c.group} className="scroll-quiet relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 max-md:border-t md:[&+&]:border-l">
+              <div key={c.group} className="scroll-quiet scroll-fade relative min-w-0 overflow-auto border-rule px-4 py-3.5 sm:px-5 min-[1100px]:pb-20 max-md:border-t md:[&+&]:border-l">
                 <div className="mb-1 flex items-baseline justify-between gap-2">
                   <h2 className={`flex items-center gap-1.5 text-[0.9rem] font-bold ${c.tone}`}>
                     <Icon name={c.icon} className="h-[17px] w-[17px]" />

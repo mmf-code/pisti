@@ -5,12 +5,16 @@ import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import type { MarketView, Phase } from "@/lib/view";
 import { fmtInt, host } from "./format";
+import { Icon } from "./icons";
 
-export function CopyButton({ text, label = "Kopyala", className = "" }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label, className = "" }: { text: string; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
+  const say = state === "ok" ? "Kopyalandı" : state === "fail" ? "Kopyalanamadı" : (label ?? "Kopyala");
   return (
     <button
       type="button"
+      title={say}
+      aria-label={say}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -20,11 +24,12 @@ export function CopyButton({ text, label = "Kopyala", className = "" }: { text: 
         }
         setTimeout(() => setState("idle"), 1500);
       }}
-      className={`h-7 shrink-0 rounded-[7px] border px-2.5 text-[0.78rem] font-semibold transition-colors duration-150 active:scale-[0.97] ${
-        state === "ok" ? "border-praise text-praise" : "border-rule-strong bg-sheet text-ink-2 hover:border-ink-2 hover:text-ink"
-      } ${className}`}
+      className={`inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-[7px] border text-[0.78rem] font-semibold transition-colors duration-150 active:scale-[0.97] ${
+        label ? "px-2.5" : "w-7"
+      } ${state === "ok" ? "border-praise text-praise" : state === "fail" ? "border-complaint text-complaint" : "border-rule-strong bg-sheet text-ink-2 hover:border-ink-2 hover:text-ink"} ${className}`}
     >
-      {state === "ok" ? "Kopyalandı" : state === "fail" ? "Kopyalanamadı" : label}
+      <Icon name={state === "ok" ? "check" : "copy"} className="h-[15px] w-[15px]" />
+      {label && <span aria-hidden>{say}</span>}
     </button>
   );
 }
@@ -69,7 +74,10 @@ export function CopyPanel({
             )}
             <details className="group rounded-[10px] border border-rule bg-sheet">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 text-[0.88rem] font-semibold [&::-webkit-details-marker]:hidden">
-                <span>{c.faq.question ? "Maddeler ve en çok sorulan soru" : "Maddeler"}</span>
+                <span className="flex items-center gap-2">
+                  <Icon name="list" className="h-4 w-4 text-ink-2" />
+                  {c.faq.question ? "Maddeler ve SSS" : "Maddeler"}
+                </span>
                 <svg width="12" height="12" viewBox="0 0 12 12" className="transition-transform duration-200 group-open:rotate-180" aria-hidden>
                   <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 </svg>
