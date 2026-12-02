@@ -97,7 +97,7 @@ function Verdict({ market, step, phase }: { market: MarketView | null; step: Ste
 function ScanWall({ kit, phase }: { kit: Kit; phase: Phase }) {
   const hosts: { host: string; ok: boolean }[] = [];
   for (const c of kit.calls ?? []) {
-    if (c.tool !== "Scrape.do") continue;
+    if (c.tool !== "Scrape.do" || c.state === "running") continue;
     const h = c.target.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?]/)[0];
     const prev = hosts.find((x) => x.host === h);
     if (prev) prev.ok ||= c.ok;

@@ -85,6 +85,8 @@ export type ToolCall = {
   ms: number | null;
   ok: boolean;
   meta?: string;
+  state?: "running";
+  id?: string;
 };
 
 export type Kit = {

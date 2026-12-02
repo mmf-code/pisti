@@ -52,6 +52,7 @@ const THINKING: Partial<Record<StepId, string>> = {
   discover: "Aynı ürünü diğer sitelerde eşleştiriyor",
   sources: "Fiyatları ve yorumları ayıklıyor",
   analysis: "Müşteri sesini çıkarıyor",
+  signals: "İade ve şikâyet nedenlerini sayıyor",
   copy: "Sayfa metnini yazıyor",
   fixes: "Sayfanız için değişiklikleri çıkarıyor",
   signals: "İade ve şikâyet sinyallerini çıkarıyor",
