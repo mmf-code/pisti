@@ -1,5 +1,6 @@
 import { BRAND } from "@/lib/brand";
 import { exampleCards, heroPair } from "@/lib/examples";
+import { heroHand } from "@/lib/hero";
 import { ExampleKits } from "./example-kits";
 import { LinkBar } from "./link-bar";
 import { PistiPair } from "./pisti-pair";
@@ -45,6 +46,7 @@ const WHAT_YOU_SEE = [
 export default function Home() {
   const examples = exampleCards();
   const pair = heroPair();
+  const table = heroHand();
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="bg-ink text-sheet">
@@ -63,7 +65,7 @@ export default function Home() {
       </header>
 
       <main className="flex-1 overflow-x-clip">
-        <section id="tara" className="mx-auto grid max-w-[1240px] scroll-mt-4 items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-20 lg:pt-20 lg:pb-24">
+        <section id="tara" className="mx-auto grid max-w-[1240px] scroll-mt-4 items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:gap-14 lg:pt-20 lg:pb-24">
           <div className="min-w-0">
             <p className="mb-4 text-[0.95rem] font-semibold text-ink-2">Kendi sitesinden satan markalar için</p>
             <h1 className="font-display text-[clamp(2.5rem,5.2vw,4.25rem)] leading-[1.02] font-bold tracking-[-0.035em]">
@@ -77,7 +79,7 @@ export default function Home() {
               <LinkBar variant="hero" />
             </div>
           </div>
-          {pair && <PistiPair pair={pair} />}
+          {pair && <PistiPair pair={pair} hand={table.hand} offers={table.offers} />}
         </section>
 
         <section id="hazir-kitler" aria-labelledby="kits-title" className="scroll-mt-4 border-t border-ink bg-sheet">
