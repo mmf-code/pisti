@@ -81,6 +81,24 @@ export type SourceTrail = {
   note?: string;
 };
 
+export type EditPreset = "white" | "square" | "story" | "custom";
+
+export type ImageEdit = {
+  id: string;
+  preset: EditPreset;
+  label: string;
+  baseUrl: string;
+  status: "running" | "done" | "failed";
+  model: string;
+  requestId?: string;
+  statusUrl?: string;
+  responseUrl?: string;
+  url?: string;
+  error?: string;
+  startedAt: number;
+  endedAt?: number;
+};
+
 export type ToolCall = {
   at: number;
   step?: StepId;
@@ -143,6 +161,7 @@ export type Kit = {
   signals?: ReviewSignals;
   media: { image: MediaJob; video: MediaJob };
   scene?: { summary: string; evidence: Evidence[] };
+  edits?: ImageEdit[];
   sources: SourceTrail[];
   calls?: ToolCall[];
   errors: string[];
