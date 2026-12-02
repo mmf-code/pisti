@@ -597,6 +597,14 @@ function Media({ kit, imageStep, videoStep }: { kit: Kit; imageStep: Step; video
         )}
         <figcaption className="mt-2 text-[0.8rem] text-ink-2">
           Gerçek ürün fotoğrafından üretildi{img.model ? `, fal ${modelName(img.model)}` : ""}.
+          {kit.scene?.evidence[0] && (
+            <span className="mt-1 block">
+              Sahne müşteri yorumundan seçildi: {kit.scene.summary}.{" "}
+              <a href={kit.scene.evidence[0].sourceUrl} target="_blank" rel="noreferrer" className="underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+                “{kit.scene.evidence[0].quote}”
+              </a>
+            </span>
+          )}
         </figcaption>
         {kit.product?.imageUrl && img.url && (
           <div className="mt-3 flex items-center gap-3">
