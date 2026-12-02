@@ -108,7 +108,7 @@ export default function Home() {
                   <span className="num font-display text-[2.6rem] leading-none font-bold text-sheet">{i + 1}</span>
                   <h3 className="mt-4 text-[1.15rem] font-semibold text-sheet">{s.name}</h3>
                   <p className="mt-2 max-w-[40ch] text-[0.98rem] text-kitchen-ink">{s.text}</p>
-                  <p className="mt-3 text-sm text-kitchen-dim">{s.who}</p>
+                  <p className="mt-3 text-sm text-[#b8c2bb]">{s.who}</p>
                 </li>
               ))}
             </ol>

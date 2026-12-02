@@ -93,8 +93,8 @@ export function Workbench({ initial }: { initial: Kit }) {
           Bu mağazanın sayfası yalnızca tarayıcıda yükleniyor, fiyatı okunamadı. Ürün linkten tanındı; bilgi, fotoğraf ve yorumlar eşleşen sitelerden alındı.
         </p>
       )}
-      <main className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
-        <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
+      <main className="grid flex-1 grid-cols-1 gap-4 p-3 max-[1099px]:pb-28 sm:p-4 sm:max-[1099px]:pb-28 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
+        <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-12">
           <MediaPanel
             kit={kit}
             scene={scene}
@@ -113,7 +113,7 @@ export function Workbench({ initial }: { initial: Kit }) {
             onHover={setHighlight}
           />
         </div>
-        <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
+        <div className="scroll-quiet scroll-fade flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto min-[1100px]:pb-16">
           <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} />
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
           <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
