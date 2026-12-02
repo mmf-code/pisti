@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { BRAND } from "@/lib/brand";
 import { getKit } from "@/lib/store";
-import { KitView } from "./kit-view";
+import { Workbench } from "./workbench";
 
 export async function generateMetadata(props: PageProps<"/kit/[id]">): Promise<Metadata> {
   const { id } = await props.params;
@@ -17,5 +17,5 @@ export default async function KitPage(props: PageProps<"/kit/[id]">) {
   const { id } = await props.params;
   const kit = await getKit(id);
   if (!kit) notFound();
-  return <KitView initial={kit} />;
+  return <Workbench initial={kit} />;
 }

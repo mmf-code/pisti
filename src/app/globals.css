@@ -192,6 +192,15 @@ p {
   animation: arrive 320ms var(--ease-out) both;
 }
 
+@keyframes slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(330%);
+  }
+}
+
 /* Card back: the hatch printed on the back of a playing card. Used only on the Mutfak drawer. */
 .card-back {
   background-color: var(--kitchen);

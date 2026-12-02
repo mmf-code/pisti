@@ -99,3 +99,15 @@ test("scanView lists searched hosts from Scrape.do calls and found platforms fro
   assert.deepEqual(v.searched, ["akakce.com", "trendyol.com"]);
   assert.deepEqual(v.found, ["Trendyol", "Hepsiburada"]);
 });
+
+test("marketView counts kept sellers at exactly your price as ties, not as cheaper", () => {
+  const offers = [
+    offer({ site: "Hepsiburada", price: 11499, isSource: true }),
+    offer({ site: "Hepsiburada/Xiaomi Resmi", price: 11499 }),
+    offer({ site: "n11/Y", price: 11499, outlier: true }),
+    offer({ site: "Amazon Türkiye/XYZ", price: 11999 }),
+  ];
+  const v = marketView(kitWith(offers, { min: 11499, max: 11999, median: 11749, sourcePrice: 11499, positionPct: 0, siteCount: 2, summary: "" }));
+  assert.equal(v?.cheaperCount, 0);
+  assert.equal(v?.sameCount, 1);
+});

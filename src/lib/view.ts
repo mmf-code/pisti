@@ -20,6 +20,7 @@ export type MarketView = {
   sourcePrice: number | null;
   deltaPct: number | null;
   cheaperCount: number;
+  sameCount: number;
   cheapest: { platform: string; price: number } | null;
   keptCount: number;
 };
@@ -61,6 +62,7 @@ export function marketView(kit: Kit): MarketView | null {
     sourcePrice: src,
     deltaPct: src != null && m.median > 0 ? Math.round(((src - m.median) / m.median) * 100) : null,
     cheaperCount: src != null ? others.filter((r) => r.price! < src).length : 0,
+    sameCount: src != null ? others.filter((r) => r.price === src).length : 0,
     cheapest: first ? { platform: first.platform, price: first.price! } : null,
     keptCount: others.length,
   };

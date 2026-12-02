@@ -1,0 +1,101 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { Kit, Step } from "@/lib/kit";
+
+type Slide = { key: "site" | "scene" | "video"; label: string };
+const SLIDES: Slide[] = [
+  { key: "site", label: "Sitedeki" },
+  { key: "scene", label: "Üretilen" },
+  { key: "video", label: "Video" },
+];
+
+export function MediaPanel({ kit, imageStep, videoStep }: { kit: Kit; imageStep: Step; videoStep: Step }) {
+  const img = kit.media.image;
+  const vid = kit.media.video;
+  const [picked, setPicked] = useState<number | null>(null);
+  const idx = picked ?? (img.url ? 1 : 0);
+  const start = useRef<number | null>(null);
+  const go = (i: number) => setPicked(Math.max(0, Math.min(SLIDES.length - 1, i)));
+  const name = kit.product?.name ?? "Ürün";
+
+  return (
+    <div
+      className="relative min-h-[280px] flex-1 touch-pan-y overflow-hidden rounded-[14px] border border-rule bg-[#e4e8e3] select-none max-[1099px]:aspect-[4/3] max-[1099px]:flex-none"
+      aria-roledescription="galeri"
+      onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest("button,video")) return;
+        start.current = e.clientX;
+      }}
+      onPointerUp={(e) => {
+        if (start.current == null) return;
+        const dx = e.clientX - start.current;
+        start.current = null;
+        if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1));
+      }}
+    >
+      <div className="flex h-full transition-transform duration-[380ms] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `translateX(${-idx * 100}%)` }}>
+        <figure className="relative h-full w-full shrink-0 bg-white" aria-label="Sitedeki fotoğraf" aria-hidden={idx !== 0}>
+          {kit.product?.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={kit.product.imageUrl} alt={name} referrerPolicy="no-referrer" className="h-full w-full object-contain p-6" draggable={false} />
+          ) : (
+            <Waiting text={kit.product ? "Sitede fotoğraf bulunamadı." : "Ürün sayfanız okunuyor."} />
+          )}
+        </figure>
+        <figure className="relative h-full w-full shrink-0" aria-label="Üretilen kullanım sahnesi" aria-hidden={idx !== 1}>
+          {img.url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={img.url} alt={`${name} kullanım sahnesi`} className="h-full w-full object-cover" draggable={false} />
+          ) : (
+            <Waiting step={imageStep} text="Gerçek fotoğraftan kullanım sahnesi üretiliyor. Genelde 15 saniye sürer." />
+          )}
+        </figure>
+        <figure className="relative h-full w-full shrink-0 bg-ink" aria-label="Video" aria-hidden={idx !== 2}>
+          {vid.url ? (
+            <video src={vid.url} poster={vid.posterUrl ?? img.url} controls muted loop playsInline autoPlay={idx === 2} className="h-full w-full object-cover" />
+          ) : (
+            <Waiting dark step={videoStep} text={img.url ? "Video sahneden üretiliyor. Genelde 10 saniye sürer." : "Video, sahne görseli hazır olunca başlar."} />
+          )}
+        </figure>
+      </div>
+
+      <div className="absolute bottom-3.5 left-3.5 flex rounded-[10px] bg-ink p-[3px]" role="tablist" aria-label="Görseller">
+        {SLIDES.map((s, i) => {
+          const ready = s.key === "site" ? Boolean(kit.product?.imageUrl) : s.key === "scene" ? Boolean(img.url) : Boolean(vid.url);
+          return (
+            <button
+              key={s.key}
+              type="button"
+              role="tab"
+              aria-selected={i === idx}
+              onClick={() => go(i)}
+              className={`h-[30px] rounded-[7px] px-3 text-[0.82rem] font-semibold whitespace-nowrap transition-colors duration-150 ${
+                i === idx ? "bg-sheet text-ink" : "text-[#c3ccc6] hover:text-sheet"
+              }`}
+            >
+              {s.label}
+              {!ready && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle opacity-50" aria-label="hazırlanıyor" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Waiting({ step, text, dark }: { step?: Step; text: string; dark?: boolean }) {
+  const failed = step && (step.status === "failed" || step.status === "skipped");
+  return (
+    <div className={`grid h-full place-items-center p-8 text-center ${dark ? "text-[#c3ccc6]" : "text-ink-2"}`}>
+      <div className="max-w-[30ch]">
+        {!failed && (
+          <span className={`mx-auto mb-3 block h-1 w-28 overflow-hidden rounded-full ${dark ? "bg-[#2d3933]" : "bg-rule"}`} aria-hidden>
+            <span className={`block h-full w-1/3 animate-[slide_1.4s_var(--ease-out)_infinite] rounded-full ${dark ? "bg-sheet" : "bg-ink"}`} />
+          </span>
+        )}
+        <p className="text-[0.93rem]">{failed ? `Üretilemedi${step?.note ? `: ${step.note}` : "."}` : text}</p>
+      </div>
+    </div>
+  );
+}
