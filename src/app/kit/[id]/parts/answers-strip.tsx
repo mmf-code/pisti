@@ -42,6 +42,8 @@ export function AnswersStrip({
   );
 }
 
+const SHORT: Record<number, string> = { 1: "Pazardaki yeriniz", 2: "Müşteri ne diyor", 3: "Sayfanız için" };
+
 function Cell({ a, strip }: { a: Answer; strip: boolean }) {
   return (
     <div className={`grid grid-cols-[1.6rem_minmax(0,1fr)] gap-x-2 ${strip ? "px-4 py-2 sm:px-5" : "py-3"}`}>
@@ -49,16 +51,25 @@ function Cell({ a, strip }: { a: Answer; strip: boolean }) {
         {a.n}
       </span>
       <div className="min-w-0">
-        <p className="text-[0.78rem] leading-[1.35] text-ink-2">
-          <span className="sr-only">Soru {a.n}: </span>
-          {a.question}
-        </p>
+        {strip ? (
+          <p className="text-[0.82rem] leading-[1.3] font-semibold">
+            <span className="sr-only">Soru {a.n}: {a.question} </span>
+            <span aria-hidden>{SHORT[a.n] ?? a.question}</span>
+          </p>
+        ) : (
+          <p className="text-[0.78rem] leading-[1.35] text-ink-2">
+            <span className="sr-only">Soru {a.n}: </span>
+            {a.question}
+          </p>
+        )}
         {a.state === "ready" ? (
-          <dl className={`mt-1 space-y-0.5 text-[0.84rem] leading-[1.4] ${strip ? "" : "arrive"}`}>
+          <dl className={`mt-0.5 space-y-0.5 text-[0.84rem] leading-[1.4] ${strip ? "" : "arrive"}`}>
             {a.rows.map((r) => (
               <div key={r.label} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-1.5">
                 <dt className="font-semibold text-ink-2">{r.label}</dt>
-                <dd className={r.pending ? "text-ink-3" : "text-ink"}>{r.text}</dd>
+                <dd className={`${r.pending ? "text-ink-3" : "text-ink"} ${strip ? "truncate" : ""}`} title={strip ? r.text : undefined}>
+                  {r.text}
+                </dd>
               </div>
             ))}
           </dl>
