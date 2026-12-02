@@ -29,7 +29,13 @@ export type Offer = {
 
 export type Evidence = { quote: string; sourceUrl: string; site: string };
 
-export type Insight = { title: string; detail: string; mentions: number; evidence: Evidence[] };
+export type Insight = {
+  title: string;
+  detail: string;
+  mentions: number;
+  evidence: Evidence[];
+  about?: "product" | "seller";
+};
 
 export type CorpusItem = {
   id: string;
