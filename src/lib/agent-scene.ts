@@ -170,3 +170,69 @@ export function sceneOf(kit: Kit, now: number, siteOf: (host: string) => SiteMet
     resultsIn: Boolean(kit.voice) || kit.steps.some((s) => s.id === "analysis" && (s.status === "done" || s.status === "failed")),
   };
 }
+
+export type ThreadSite = { key: string; name: string; host: string; logo: string | null; mono: string; ok: boolean; calls: ToolCall[] };
+
+export type ThreadEntry = {
+  step: StepId;
+  status: "done" | "failed" | "skipped";
+  text: string;
+  note: string | null;
+  sites: ThreadSite[];
+  calls: ToolCall[];
+  count: Record<ToolCall["tool"], number>;
+  ms: number | null;
+};
+
+const SAID: Partial<Record<StepId, { done: string; failed: string }>> = {
+  source: { done: "Linki okudum, planı çıkardım", failed: "Linki okuyamadım" },
+  discover: { done: "Aynı ürünü diğer sitelerde aradım", failed: "Diğer sitelerde arama yapamadım" },
+  sources: { done: "Bulduğum sayfalardan fiyatları ve yorumları topladım", failed: "Bulduğum sayfaları okuyamadım" },
+  analysis: { done: "Müşteri sesini çıkardım", failed: "Müşteri sesini çıkaramadım" },
+  signals: { done: "İade ve şikâyet nedenlerini saydım", failed: "İade ve şikâyet nedenlerini sayamadım" },
+  copy: { done: "Ürün sayfası metnini yazdım", failed: "Ürün sayfası metnini yazamadım" },
+  fixes: { done: "Sayfanız için değişiklikleri çıkardım", failed: "Sayfanız için değişiklik çıkaramadım" },
+  image: { done: "Gerçek fotoğraftan kullanım sahnesini ürettim", failed: "Kullanım sahnesini üretemedim" },
+  video: { done: "Sahneden 5 saniyelik videoyu ürettim", failed: "Videoyu üretemedim" },
+};
+
+export function threadOf(kit: Kit, siteOf: (host: string) => SiteMeta): ThreadEntry[] {
+  const calls = (kit.calls ?? []) as Call[];
+  const order = (i: number) => {
+    const s = kit.steps[i];
+    return s.endedAt ?? s.startedAt ?? Number.POSITIVE_INFINITY;
+  };
+  return kit.steps
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => s.status === "done" || s.status === "failed" || s.status === "skipped")
+    .sort((a, b) => order(a.i) - order(b.i) || a.i - b.i)
+    .map(({ s }) => {
+      const own = calls.filter((c) => c.step === s.id);
+      const sites = new Map<string, ThreadSite>();
+      for (const c of own) {
+        if (c.tool !== "Scrape.do") continue;
+        const host = hostOf(c.target);
+        if (!host.includes(".")) continue;
+        const meta = siteOf(host);
+        const prev = sites.get(meta.key);
+        const ok = c.state !== "running" && c.ok;
+        sites.set(meta.key, { key: meta.key, name: meta.name, host: prev?.host ?? host, logo: meta.logo, mono: meta.mono, ok, calls: [...(prev?.calls ?? []), c] });
+      }
+      const said = SAID[s.id];
+      const status = s.status as ThreadEntry["status"];
+      return {
+        step: s.id,
+        status,
+        text: status === "skipped" ? `Bu adımı atladım: ${s.label}` : said ? said[status] : s.label,
+        note: s.note ?? null,
+        sites: [...sites.values()],
+        calls: own,
+        count: {
+          "Scrape.do": own.filter((c) => c.tool === "Scrape.do").length,
+          Wiro: own.filter((c) => c.tool === "Wiro").length,
+          fal: own.filter((c) => c.tool === "fal").length,
+        },
+        ms: s.startedAt != null && s.endedAt != null ? s.endedAt - s.startedAt : null,
+      };
+    });
+}

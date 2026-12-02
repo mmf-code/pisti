@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import type { Scene, ThreadEntry } from "@/lib/agent-scene";
 import type { Kit } from "@/lib/kit";
 import type { AskResult, SourceRef } from "@/lib/sales-agent";
+import { AgentThread } from "./agent-thread";
 import { host, secs } from "./format";
 
 export const ASK_PANEL_ID = "kite-sor";
@@ -41,12 +43,27 @@ const arrow = (
   </svg>
 );
 
-export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onClose: () => void }) {
+export function AskPanel({
+  kit,
+  scene,
+  thread,
+  kitNow,
+  open,
+  onClose,
+}: {
+  kit: Kit;
+  scene: Scene;
+  thread: ThreadEntry[];
+  kitNow: number;
+  open: boolean;
+  onClose: () => void;
+}) {
   const [items, setItems] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const [now, setNow] = useState(0);
   const seq = useRef(0);
   const log = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
   const box = useRef<HTMLTextAreaElement>(null);
   const reduce = useReducedMotion();
 
@@ -62,6 +79,7 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
 
   useEffect(() => {
     if (!open) return;
+    stick.current = true;
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -78,8 +96,8 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
 
   useEffect(() => {
     const el = log.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [items, open]);
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [items, open, thread.length, scene.live, scene.line]);
 
   const ask = async (text: string) => {
     const q = text.trim();
@@ -126,11 +144,22 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
             </button>
           </div>
 
-          <div ref={log} role="log" aria-live="polite" aria-label="Sorular ve cevaplar" className="scroll-quiet min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-5">
+          <div
+            ref={log}
+            role="log"
+            aria-live="polite"
+            aria-label="Ajanla sohbet"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            }}
+            className="scroll-quiet min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-5"
+          >
+            <AgentThread kit={kit} scene={scene} thread={thread} now={kitNow} />
             {items.length === 0 ? (
-              <div>
-                <p className="text-[0.86rem] text-ink-2">{blocked ?? "Ürünün konumu, fiyatı ve müşterinin derdi hakkında sorun. Şunlarla başlayabilirsiniz:"}</p>
-                {!blocked && (
+              !blocked && (
+                <div className="arrive mt-5 border-t border-rule pt-4">
+                  <p className="text-[0.86rem] text-ink-2">Ürünün konumu, fiyatı ve müşterinin derdi hakkında sorun. Şunlarla başlayabilirsiniz:</p>
                   <ul className="mt-2.5 space-y-1.5">
                     {EXAMPLES.map((q) => (
                       <li key={q}>
@@ -144,14 +173,14 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
                       </li>
                     ))}
                   </ul>
-                )}
-              </div>
+                </div>
+              )
             ) : (
-              <ol className="space-y-6">
+              <ol className="mt-5 space-y-6 border-t border-rule pt-4">
                 {items.map((x) => (
                   <li key={x.id}>
-                    <p className="font-display text-[0.98rem] leading-[1.3] font-bold">{x.question}</p>
-                    <div className="mt-2">
+                    <p className="ml-auto w-fit max-w-[88%] rounded-[14px] rounded-br-[4px] bg-ink px-3.5 py-2 text-[0.9rem] leading-[1.4] font-medium text-sheet">{x.question}</p>
+                    <div className="mt-2.5">
                       {x.state === "asking" && (
                         <p className="flex items-center gap-2 text-[0.84rem] text-ink-2">
                           <span className="relative h-2 w-2 flex-none rounded-full bg-ink">
@@ -202,7 +231,7 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
                 maxLength={MAX}
                 value={draft}
                 disabled={Boolean(blocked)}
-                aria-describedby={blocked && items.length > 0 ? "kite-sor-blocked" : undefined}
+                aria-describedby={blocked ? "kite-sor-blocked" : undefined}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -217,7 +246,7 @@ export function AskPanel({ kit, open, onClose }: { kit: Kit; open: boolean; onCl
                 Sor
               </button>
             </div>
-            {blocked && items.length > 0 && (
+            {blocked && (
               <p id="kite-sor-blocked" className="mt-1.5 text-[0.78rem] text-ink-2">
                 {blocked}
               </p>

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { threadOf } from "@/lib/agent-scene";
 import type { Kit, StepId } from "@/lib/kit";
+import { siteMeta } from "@/lib/site-logos";
 import { marketView, stepPhase } from "@/lib/view";
-import { AgentTable } from "./parts/agent-table";
+import { AgentPuck, useAgentScene } from "./parts/agent-table";
 import { ASK_TOGGLE_ID, AskPanel } from "./parts/ask-panel";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
@@ -18,6 +20,11 @@ const POLL_MS = 1500;
 
 export function Workbench({ initial }: { initial: Kit }) {
   const [kit, setKit] = useState(initial);
+  const [given, setGiven] = useState(initial);
+  if (initial !== given) {
+    setGiven(initial);
+    setKit(initial);
+  }
   const [now, setNow] = useState(initial.updatedAt);
   const [selected, setSelected] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<InsightRef | null>(null);
@@ -28,6 +35,10 @@ export function Workbench({ initial }: { initial: Kit }) {
     document.getElementById(ASK_TOGGLE_ID)?.focus();
   }, []);
   const live = isLive(kit);
+  const scene = useAgentScene(kit, now);
+  const thread = useMemo(() => threadOf(kit, siteMeta), [kit]);
+  const [seen, setSeen] = useState(() => threadOf(initial, siteMeta).length);
+  if (askOpen && seen !== thread.length) setSeen(thread.length);
 
   useEffect(() => {
     if (!live) return;
@@ -83,6 +94,7 @@ export function Workbench({ initial }: { initial: Kit }) {
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
           <MediaPanel
             kit={kit}
+            scene={scene}
             live={live}
             imagePhase={phase("image")}
             videoPhase={phase("video")}
@@ -104,9 +116,9 @@ export function Workbench({ initial }: { initial: Kit }) {
           <VoicePanel kit={kit} step={step("analysis")} phase={phase("analysis")} selected={selected} onSelect={setSelected} highlight={highlight} />
         </div>
       </main>
-      <AgentTable kit={kit} now={now} />
+      <AgentPuck scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
-      <AskPanel kit={kit} open={askOpen} onClose={closeAsk} />
+      <AskPanel kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} />
     </div>
   );
 }

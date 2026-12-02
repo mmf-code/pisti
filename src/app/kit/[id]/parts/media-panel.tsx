@@ -1,10 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { Scene } from "@/lib/agent-scene";
 import type { Kit } from "@/lib/kit";
 import type { Phase } from "@/lib/view";
+import { AgentStage } from "./agent-table";
 
-type Slide = { key: "site" | "scene" | "video"; label: string };
+type Slide = { key: "agent" | "site" | "scene" | "video"; label: string };
+const AGENT: Slide = { key: "agent", label: "Ajan" };
 const SLIDES: Slide[] = [
   { key: "site", label: "Sitedeki" },
   { key: "scene", label: "Üretilen" },
@@ -13,6 +16,7 @@ const SLIDES: Slide[] = [
 
 export function MediaPanel({
   kit,
+  scene: agent,
   live,
   imagePhase,
   videoPhase,
@@ -20,6 +24,7 @@ export function MediaPanel({
   videoNote,
 }: {
   kit: Kit;
+  scene: Scene;
   live: boolean;
   imagePhase: Phase;
   videoPhase: Phase;
@@ -28,10 +33,13 @@ export function MediaPanel({
 }) {
   const img = kit.media.image;
   const vid = kit.media.video;
-  const [picked, setPicked] = useState<number | null>(null);
-  const idx = picked ?? (img.url ? 1 : 0);
+  const slides = live ? [AGENT, ...SLIDES] : SLIDES;
+  const [picked, setPicked] = useState<Slide["key"] | null>(null);
+  const current = picked && slides.some((s) => s.key === picked) ? picked : live ? "agent" : img.url ? "scene" : "site";
+  const idx = slides.findIndex((s) => s.key === current);
   const start = useRef<number | null>(null);
-  const go = (i: number) => setPicked(Math.max(0, Math.min(SLIDES.length - 1, i)));
+  const go = (i: number) => setPicked(slides[Math.max(0, Math.min(slides.length - 1, i))].key);
+  const hiddenUnless = (key: Slide["key"]) => key !== current;
   const name = kit.product?.name ?? "Ürün";
   const scene = kit.scene?.evidence[0];
 
@@ -51,7 +59,12 @@ export function MediaPanel({
       }}
     >
       <div className="flex h-full transition-transform duration-[380ms] ease-[var(--ease-out)] motion-reduce:transition-none" style={{ transform: `translateX(${-idx * 100}%)` }}>
-        <figure className="relative h-full w-full shrink-0 bg-white" aria-label="Sitedeki fotoğraf" aria-hidden={idx !== 0}>
+        {live && (
+          <figure className="relative h-full w-full shrink-0 bg-sheet" aria-label="Ajan çalışıyor" aria-hidden={hiddenUnless("agent")} inert={hiddenUnless("agent")}>
+            <AgentStage scene={agent} />
+          </figure>
+        )}
+        <figure className="relative h-full w-full shrink-0 bg-white" aria-label="Sitedeki fotoğraf" aria-hidden={hiddenUnless("site")}>
           {kit.product?.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={kit.product.imageUrl} alt={name} referrerPolicy="no-referrer" className="h-full w-full object-contain p-6" draggable={false} />
@@ -59,11 +72,11 @@ export function MediaPanel({
             <Waiting waiting={!kit.product && live} text="Ürün sayfanız okunuyor." stopped={kit.product ? "Sitede fotoğraf bulunamadı." : "Ürün sayfanız okunamadı."} />
           )}
         </figure>
-        <figure className="relative h-full w-full shrink-0" aria-label="Üretilen kullanım sahnesi" aria-hidden={idx !== 1}>
+        <figure className="relative h-full w-full shrink-0" aria-label="Üretilen kullanım sahnesi" aria-hidden={hiddenUnless("scene")}>
           {img.url && scene && (
             <figcaption className="absolute inset-x-3 top-3 z-[1] max-w-[46ch] rounded-[10px] bg-sheet/92 px-3 py-2 text-[0.8rem] leading-snug text-ink-2 shadow-[0_1px_0_var(--rule)]">
               Sahne bir müşteri yorumundan seçildi:{" "}
-              <a href={scene.sourceUrl} target="_blank" rel="noreferrer" tabIndex={idx === 1 ? 0 : -1} className="text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+              <a href={scene.sourceUrl} target="_blank" rel="noreferrer" tabIndex={current === "scene" ? 0 : -1} className="text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
                 “{scene.quote}”
               </a>
             </figcaption>
@@ -75,9 +88,9 @@ export function MediaPanel({
             <Waiting waiting={imagePhase === "waiting"} text="Gerçek fotoğraftan kullanım sahnesi üretiliyor. Genelde 15 saniye sürer." stopped={`Sahne üretilemedi${imageNote ? `: ${imageNote}` : "."}`} />
           )}
         </figure>
-        <figure className="relative h-full w-full shrink-0 bg-ink" aria-label="Video" aria-hidden={idx !== 2}>
+        <figure className="relative h-full w-full shrink-0 bg-ink" aria-label="Video" aria-hidden={hiddenUnless("video")}>
           {vid.url ? (
-            <video src={vid.url} poster={vid.posterUrl ?? img.url} controls muted loop playsInline autoPlay={idx === 2} className="h-full w-full object-cover" />
+            <video src={vid.url} poster={vid.posterUrl ?? img.url} controls muted loop playsInline autoPlay={current === "video"} className="h-full w-full object-cover" />
           ) : (
             <Waiting
               dark
@@ -90,8 +103,8 @@ export function MediaPanel({
       </div>
 
       <div className="absolute bottom-3.5 left-3.5 flex rounded-[10px] bg-ink p-[3px]" role="tablist" aria-label="Görseller">
-        {SLIDES.map((s, i) => {
-          const ready = s.key === "site" ? Boolean(kit.product?.imageUrl) : s.key === "scene" ? Boolean(img.url) : Boolean(vid.url);
+        {slides.map((s, i) => {
+          const ready = s.key === "agent" ? true : s.key === "site" ? Boolean(kit.product?.imageUrl) : s.key === "scene" ? Boolean(img.url) : Boolean(vid.url);
           return (
             <button
               key={s.key}

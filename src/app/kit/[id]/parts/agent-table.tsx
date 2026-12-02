@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotionConfig, useSpring, useTime, useTransform, type MotionValue } from "motion/react";
 import { sceneOf, type Scene, type SceneSource, type SceneTool, type ToolId } from "@/lib/agent-scene";
 import type { Kit, ToolCall } from "@/lib/kit";
@@ -25,14 +25,29 @@ const TOOL_AT: Record<ToolId, { x: number; y: number }> = { wiro: { x: -46, y: 3
 
 type Picked = { kind: "source"; key: string } | { kind: "tool"; id: ToolId } | null;
 
-export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
+export function useAgentScene(kit: Kit, now: number): Scene {
   const tick = Math.floor(now / 500);
-  const scene = useMemo(() => sceneOf(kit, tick * 500, siteMeta), [kit, tick]);
+  return useMemo(() => sceneOf(kit, tick * 500, siteMeta), [kit, tick]);
+}
+
+const ROOM_TOP = 54;
+const ROOM_BOTTOM = 58;
+
+export function AgentStage({ scene }: { scene: Scene }) {
   const reduced = useReducedMotionConfig() ?? false;
   const [picked, setPicked] = useState<Picked>(null);
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const open = choice ?? (scene.live && !scene.resultsIn);
-  const setOpen = (v: boolean) => setChoice(v);
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale(Math.max(0.6, Math.min(1.7, (el.clientWidth - 24) / W, (el.clientHeight - ROOM_TOP - ROOM_BOTTOM) / H)));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const gazeX = useMotionValue(0);
   const gazeY = useMotionValue(0);
@@ -54,88 +69,62 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
   const pickedSource = picked?.kind === "source" ? scene.sources.find((s) => s.key === picked.key) : undefined;
   const pickedTool = picked?.kind === "tool" ? scene.tools[picked.id] : undefined;
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Pişti ajanı: ${scene.line}. Masayı aç`}
-        className={`playing-card fixed right-3 bottom-14 z-20 flex h-[60px] items-center gap-2 transition-transform duration-150 ease-[var(--ease-out)] hover:-translate-y-0.5 active:scale-[0.97] ${
-          scene.live ? "max-w-[min(320px,calc(100vw-1.5rem))] pr-4 pl-2" : "w-[60px] justify-center"
-        }`}
-      >
-        <AgentFace mood={scene.mood} gazeX={gazeX} gazeY={gazeY} nod={scene.finished} size={46} />
-        {scene.live && (
-          <span role="status" aria-live="polite" className="min-w-0 truncate text-[0.84rem] font-medium">
-            {scene.line}
-          </span>
-        )}
-      </button>
-    );
-  }
-
   return (
-    <section aria-label="Pişti ajanı" className="playing-card fixed right-3 bottom-14 z-20 w-[320px] max-w-[calc(100vw-1.5rem)] overflow-hidden">
-      <div className="relative" style={{ height: H }}>
-        <Felt />
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Masayı küçült"
-          className="absolute top-1.5 right-1.5 z-10 grid h-7 w-7 place-items-center rounded-[7px] text-ink-3 transition-colors duration-150 hover:bg-paper hover:text-ink"
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 6h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-        </button>
-
-        {cards.map((s, i) => (
-          <SourceCard
-            key={s.key}
-            source={s}
-            index={i}
-            count={cards.length}
-            drift={drift}
-            focused={scene.focus === s.key}
-            live={scene.live}
-            reduced={reduced}
-            picked={picked?.kind === "source" && picked.key === s.key}
-            gazeX={gazeX}
-            gazeY={gazeY}
-            onPick={() => setPicked((p) => (p?.kind === "source" && p.key === s.key ? null : { kind: "source", key: s.key }))}
-          />
-        ))}
-
-        <Hand show={scene.tools.wiro.active} />
-        <Print making={scene.making} imageUrl={scene.imageUrl} videoReady={scene.videoReady} />
-
-        <div className="absolute" style={{ left: CX - 38, top: CY - 38 }}>
-          <AgentFace mood={scene.mood} gazeX={gazeX} gazeY={gazeY} nod={scene.finished} />
-        </div>
-
-        {(Object.keys(TOOL_AT) as ToolId[]).map((id) => (
-          <ToolChip
-            key={id}
-            tool={scene.tools[id]}
-            picked={picked?.kind === "tool" && picked.id === id}
-            onPick={() => setPicked((p) => (p?.kind === "tool" && p.id === id ? null : { kind: "tool", id }))}
-          />
-        ))}
-
-        {hidden > 0 && <span className="absolute bottom-1.5 left-2.5 font-mono text-[0.68rem] text-ink-3">+{hidden} site daha</span>}
-      </div>
-
+    <section ref={box} aria-label="Pişti ajanı çalışıyor" className="relative h-full w-full overflow-hidden">
       <StatusLine scene={scene} />
 
-      <AnimatePresence initial={false}>
+      <div className="absolute inset-x-0" style={{ top: ROOM_TOP, bottom: ROOM_BOTTOM }}>
+        <div className="absolute top-1/2 left-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
+          <Felt />
+          {cards.map((s, i) => (
+            <SourceCard
+              key={s.key}
+              source={s}
+              index={i}
+              count={cards.length}
+              drift={drift}
+              focused={scene.focus === s.key}
+              live={scene.live}
+              reduced={reduced}
+              picked={picked?.kind === "source" && picked.key === s.key}
+              gazeX={gazeX}
+              gazeY={gazeY}
+              onPick={() => setPicked((p) => (p?.kind === "source" && p.key === s.key ? null : { kind: "source", key: s.key }))}
+            />
+          ))}
+
+          <Hand show={scene.tools.wiro.active} />
+          <Print making={scene.making} imageUrl={scene.imageUrl} videoReady={scene.videoReady} />
+
+          <div className="absolute" style={{ left: CX - 38, top: CY - 38 }}>
+            <AgentFace mood={scene.mood} gazeX={gazeX} gazeY={gazeY} nod={scene.finished} />
+          </div>
+
+          {(Object.keys(TOOL_AT) as ToolId[]).map((id) => (
+            <ToolChip
+              key={id}
+              tool={scene.tools[id]}
+              picked={picked?.kind === "tool" && picked.id === id}
+              onPick={() => setPicked((p) => (p?.kind === "tool" && p.id === id ? null : { kind: "tool", id }))}
+            />
+          ))}
+
+          {hidden > 0 && <span className="absolute right-1 bottom-0 font-mono text-[0.68rem] text-ink-3">+{hidden} site daha</span>}
+        </div>
+      </div>
+
+      <AnimatePresence>
         {(pickedSource || pickedTool) && (
           <motion.div
             key={pickedSource ? pickedSource.key : pickedTool!.id}
-            initial={{ height: 0 }}
-            animate={{ height: "auto" }}
-            exit={{ height: 0 }}
-            transition={{ duration: 0.24, ease: EASE }}
-            className="overflow-hidden bg-kitchen text-kitchen-ink"
+            className="card-back absolute inset-x-3 z-[2] overflow-hidden rounded-[12px] border border-kitchen-line text-kitchen-ink"
+            style={{ bottom: ROOM_BOTTOM - 6 }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: 0.2, ease: EASE }}
           >
-            <Calls
+            <CallList
               title={pickedSource ? pickedSource.name : pickedTool!.name}
               calls={pickedSource ? pickedSource.calls : pickedTool!.calls}
               live={scene.live}
@@ -145,6 +134,83 @@ export function AgentTable({ kit, now }: { kit: Kit; now: number }) {
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+export function AgentPuck({ scene, unread, hidden, onOpen }: { scene: Scene; unread: number; hidden: boolean; onOpen: () => void }) {
+  const reduced = useReducedMotionConfig() ?? false;
+  const gazeX = useMotionValue(0);
+  const gazeY = useMotionValue(0);
+  const say = scene.live ? scene.line : "Kite sor";
+  return (
+    <AnimatePresence>
+      {!hidden && (
+        <motion.button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Pişti ajanı: ${scene.line}. Sohbeti aç${unread ? `. ${unread} yeni mesaj` : ""}`}
+          className="group fixed right-3 bottom-14 z-20 h-16 w-16 rounded-[16px] border border-ink bg-sheet shadow-[0_1px_0_rgb(23_32_27/0.06),0_18px_30px_-16px_rgb(23_32_27/0.5)] sm:right-4"
+          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 6 }}
+          whileHover={reduced ? undefined : { y: -2 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{ duration: 0.2, ease: EASE }}
+        >
+          <Orbit show={scene.live} spin={!reduced} />
+          <span className="absolute inset-0 grid place-items-center">
+            <AgentFace mood={scene.mood} gazeX={gazeX} gazeY={gazeY} nod={scene.finished} size={38} />
+          </span>
+          {unread > 0 && (
+            <span className="num absolute -top-2 -right-2 grid h-[22px] min-w-[22px] place-items-center rounded-full border border-ink bg-marker px-1 text-[0.72rem] font-bold text-ink">
+              {unread}
+            </span>
+          )}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-full mr-2.5 max-w-[min(300px,calc(100vw-6.5rem))] -translate-y-1/2 translate-x-1 truncate rounded-[9px] bg-ink px-3 py-1.5 text-[0.82rem] font-medium whitespace-nowrap text-sheet opacity-0 transition-[opacity,translate] duration-150 ease-[var(--ease-out)] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+          >
+            {say}
+          </span>
+        </motion.button>
+      )}
+    </AnimatePresence>
+  );
+}
+
+const ORBIT_R = 25;
+
+function Orbit({ show, spin }: { show: boolean; spin: boolean }) {
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.6 }}
+          transition={{ duration: 0.3, ease: EASE }}
+        >
+          <svg width="64" height="64" viewBox="0 0 64 64" className="absolute -inset-px">
+            <circle cx="32" cy="32" r={ORBIT_R} fill="none" stroke="var(--rule-strong)" strokeWidth="1" strokeDasharray="1.5 4" strokeLinecap="round" />
+          </svg>
+          <motion.span
+            className="absolute -inset-px"
+            animate={spin ? { rotate: 360 } : { rotate: 0 }}
+            transition={spin ? { duration: 3.2, repeat: Infinity, ease: "linear" } : { duration: 0 }}
+          >
+            {[0, 120, 240].map((a, i) => (
+              <span
+                key={a}
+                className={`absolute h-[9px] w-[7px] rounded-[2px] border border-ink ${i === 0 ? "bg-marker" : "bg-sheet"}`}
+                style={{ left: 32 + Math.cos((a - 90) * RAD) * ORBIT_R - 3.5, top: 32 + Math.sin((a - 90) * RAD) * ORBIT_R - 4.5, transform: `rotate(${a}deg)` }}
+              />
+            ))}
+          </motion.span>
+        </motion.span>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -421,7 +487,7 @@ function ToolChip({ tool, picked, onPick }: { tool: SceneTool; picked: boolean; 
 
 function StatusLine({ scene }: { scene: Scene }) {
   return (
-    <div className="relative flex h-[38px] items-center gap-2.5 overflow-hidden bg-ink px-3.5 text-sheet">
+    <div className="absolute top-3 left-3 z-[1] flex h-9 w-[min(400px,calc(100%-1.5rem))] items-center gap-2.5 overflow-hidden rounded-[10px] bg-ink px-3.5 text-sheet">
       <span aria-hidden className={`h-[7px] w-[7px] flex-none rotate-45 ${scene.live ? "bg-marker" : "bg-kitchen-dim"}`} />
       <div role="status" aria-live="polite" className="relative h-full min-w-0 flex-1">
         <AnimatePresence initial={false} mode="popLayout">
@@ -441,7 +507,7 @@ function StatusLine({ scene }: { scene: Scene }) {
   );
 }
 
-function Calls({ title, calls, live, onClose }: { title: string; calls: ToolCall[]; live: boolean; onClose: () => void }) {
+export function CallList({ title, calls, live, onClose }: { title: string; calls: ToolCall[]; live: boolean; onClose: () => void }) {
   const rows = [...calls].reverse();
   return (
     <div className="px-3.5 pt-2.5 pb-3">
@@ -454,15 +520,18 @@ function Calls({ title, calls, live, onClose }: { title: string; calls: ToolCall
       {rows.length === 0 ? (
         <p className="mt-1.5 text-[0.78rem] text-kitchen-dim">Bu kit için henüz çağrı yok.</p>
       ) : (
-        <ul className="scroll-quiet mt-1.5 max-h-[132px] space-y-1.5 overflow-auto">
+        <ul className="scroll-quiet mt-1.5 max-h-[148px] space-y-1.5 overflow-auto">
           {rows.map((c, i) => {
-            const open = (c as ToolCall & { state?: string }).state === "running";
+            const open = c.state === "running";
             const running = open && live;
             return (
               <li key={`${c.at}-${i}`} className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-2 text-[0.76rem]">
                 <span aria-hidden className={`mt-1 h-[6px] w-[6px] self-start rounded-full ${running ? "bg-marker" : c.ok && !open ? "bg-[#8fd1ad]" : "bg-[#e0846f]"}`} />
                 <span className="min-w-0">
-                  <span className="block truncate">{c.what}</span>
+                  <span className="block truncate">
+                    <span className="text-kitchen-dim">{c.tool} · </span>
+                    {c.what}
+                  </span>
                   <span className="block truncate font-mono text-[0.68rem] text-kitchen-dim">{c.target}</span>
                   {c.meta ? <span className={`block font-mono text-[0.68rem] ${c.ok ? "text-kitchen-dim" : "text-[#e0846f]"}`}>{c.meta}</span> : null}
                 </span>

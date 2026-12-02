@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newKit, type Kit, type StepId, type ToolCall } from "./kit.ts";
-import { sceneOf as sceneWith } from "./agent-scene.ts";
+import { sceneOf as sceneWith, threadOf } from "./agent-scene.ts";
 import { siteMeta } from "./site-logos.ts";
 
 const sceneOf = (kit: Kit, now: number) => sceneWith(kit, now, siteMeta);
@@ -93,4 +93,58 @@ test("the image step is Wiro until fal accepts the job, then it is fal", () => {
 test("pipeline notes without a URL do not become sources", () => {
   const scene = sceneOf(kitWith([{ what: "Yedek tur: ikinci sorgu", target: "arzum okka minio", ms: null }]), T0 + 100);
   assert.equal(scene.sources.length, 0);
+});
+
+function kitWithSteps(): Kit {
+  const kit = newKit("k2", "https://www.arzum.com.tr/minio");
+  const at = (id: StepId) => kit.steps.find((s) => s.id === id)!;
+  Object.assign(at("source"), { status: "done", startedAt: T0, endedAt: T0 + 4_000, note: "Ürün tanındı" });
+  Object.assign(at("image"), { status: "done", startedAt: T0 + 4_000, endedAt: T0 + 12_000 });
+  Object.assign(at("discover"), { status: "done", startedAt: T0 + 4_000, endedAt: T0 + 11_000 });
+  Object.assign(at("sources"), { status: "failed", startedAt: T0 + 11_000, endedAt: T0 + 16_000, note: "Wiro timeout" });
+  Object.assign(at("analysis"), { status: "running", startedAt: T0 + 16_000 });
+  Object.assign(at("video"), { status: "skipped", note: "Görsel yok" });
+  kit.calls = [
+    { at: T0 + 1_700, step: "source", tool: "Scrape.do", what: "Sayfayı çek", target: "arzum.com.tr/minio", ms: 1600, ok: true },
+    { at: T0 + 4_000, step: "source", tool: "Wiro", what: "Ürünü tanı", target: "gemini", ms: 2300, ok: true },
+    { at: T0 + 5_400, step: "discover", tool: "Scrape.do", what: "Ara", target: "trendyol.com/sr?q=okka", ms: 1200, ok: false },
+    { at: T0 + 9_000, step: "discover", tool: "Scrape.do", what: "Ara", target: "trendyol.com/sr?q=okka", ms: 2600, ok: true },
+    { at: T0 + 7_000, step: "discover", tool: "Scrape.do", what: "Ara", target: "amazon.com.tr/s?k=okka", ms: 2700, ok: false },
+    { at: T0 + 10_000, step: "discover", tool: "Wiro", what: "Aynı ürünü seç", target: "gemini", ms: 2000, ok: true },
+    { at: T0 + 10_500, step: "discover", tool: "Scrape.do", what: "Not", target: "arzum okka minio", ms: 10, ok: true },
+  ];
+  return kit;
+}
+
+test("the thread holds the finished steps in the order they ended, in the agent's words", () => {
+  const thread = threadOf(kitWithSteps(), siteMeta);
+  assert.deepEqual(
+    thread.map((m) => [m.step, m.status]),
+    [
+      ["source", "done"],
+      ["discover", "done"],
+      ["image", "done"],
+      ["sources", "failed"],
+      ["video", "skipped"],
+    ],
+  );
+  assert.equal(thread[0].text, "Linki okudum, planı çıkardım");
+  assert.equal(thread[0].note, "Ürün tanındı");
+  assert.equal(thread[3].text, "Bulduğum sayfaları okuyamadım");
+  assert.equal(thread[3].note, "Wiro timeout");
+  assert.match(thread[4].text, /^Bu adımı atladım/);
+});
+
+test("a thread entry lists the sites of its step once, with how the last call went", () => {
+  const discover = threadOf(kitWithSteps(), siteMeta).find((m) => m.step === "discover")!;
+  assert.deepEqual(
+    discover.sites.map((s) => [s.name, s.ok]),
+    [
+      ["Trendyol", true],
+      ["Amazon", false],
+    ],
+  );
+  assert.equal(discover.calls.length, 5);
+  assert.deepEqual(discover.count, { "Scrape.do": 4, Wiro: 1, fal: 0 });
+  assert.equal(discover.ms, 7_000);
 });

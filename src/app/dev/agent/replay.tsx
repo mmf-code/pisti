@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
-import { AgentTable } from "@/app/kit/[id]/parts/agent-table";
+import { AgentPuck, AgentStage, useAgentScene } from "@/app/kit/[id]/parts/agent-table";
+import { AgentThread } from "@/app/kit/[id]/parts/agent-thread";
 import { Workbench } from "@/app/kit/[id]/workbench";
+import { threadOf } from "@/lib/agent-scene";
 import { newKit, type Kit, type StepId, type ToolCall } from "@/lib/kit";
+import { siteMeta } from "@/lib/site-logos";
 
 type Live = ToolCall & { id?: string; state?: "running" };
 type Event = [at: number, apply: (k: Kit, ms: number) => void];
@@ -19,16 +22,17 @@ const step = (k: Kit, id: StepId, status: "running" | "done", ms: number) => {
   if (status === "running") s.startedAt = ms;
   else s.endedAt = ms;
 };
+const textStep = (k: Kit) => k.steps.find((s) => s.status === "running" && s.id !== "image" && s.id !== "video")?.id;
 const begin = (id: string, target: string, what = "Sayfayı çek"): Event[1] => (k, ms) => {
-  (k.calls as Live[]).push({ at: ms, tool: "Scrape.do", what, target, ms: null, ok: true, id, state: "running" });
+  (k.calls as Live[]).push({ at: ms, step: textStep(k), tool: "Scrape.do", what, target, ms: null, ok: true, id, state: "running" });
 };
 const end = (id: string, took: number, ok = true, meta = "HTTP 200, 1 kredi, 412 KB"): Event[1] => (k, ms) => {
   const c = (k.calls as Live[]).find((x) => x.id === id)!;
   delete c.state;
   Object.assign(c, { at: ms, ms: took, ok, meta });
 };
-const wiro = (what: string, took: number, model = "google/gemini-3-5-flash-lite"): Event[1] => (k, ms) => {
-  k.calls!.push({ at: ms, tool: "Wiro", what, target: model, ms: took, ok: true, meta: "3.412 token" });
+const wiro = (what: string, took: number, model = "google/gemini-3-5-flash-lite", step?: StepId): Event[1] => (k, ms) => {
+  k.calls!.push({ at: ms, step: step ?? textStep(k), tool: "Wiro", what, target: model, ms: took, ok: true, meta: "3.412 token" });
 };
 
 const SCRIPT: Event[] = [
@@ -42,7 +46,7 @@ const SCRIPT: Event[] = [
   [4.3, begin("s3", "trendyol.com/sr?q=arzum+okka+minio")],
   [4.3, begin("s4", "amazon.com.tr/s?k=arzum+okka+minio")],
   [5.4, end("s1", 1200)],
-  [5.6, wiro("Sahneyi yorumlardan seç", 1500)],
+  [5.6, wiro("Sahneyi yorumlardan seç", 1500, undefined, "image")],
   [5.6, (k, ms) => { k.media.image = { status: "running", startedAt: ms, requestId: "fx-image", statusUrl: "fx", responseUrl: "fx", model: "fal-ai/nano-banana/edit" }; }],
   [5.9, end("s2", 1700)],
   [6.3, end("s3", 2000, false, "HTTP 200, 1 kredi, içerik yok")],
@@ -109,14 +113,14 @@ export function Replay() {
   if (kit && run?.screen) {
     return (
       <MotionConfig reducedMotion={run.still ? "always" : "user"}>
-        <Workbench key={run.seen} initial={kit} />
+        <Workbench initial={kit} />
       </MotionConfig>
     );
   }
 
   return (
     <main className="mx-auto max-w-[640px] px-5 py-14">
-      <h1 className="font-display text-[1.9rem] font-bold">Ajan masası provası</h1>
+      <h1 className="font-display text-[1.9rem] font-bold">Ajan provası</h1>
       <p className="mt-2 text-ink-2">
         Bu sayfa örnek bir olay akışını oynatır. Kit ekranında aynı bileşen backend&apos;in yazdığı çağrılarla çalışır.
       </p>
@@ -131,9 +135,25 @@ export function Replay() {
       </div>
       {kit && run && (
         <MotionConfig reducedMotion={run.still ? "always" : "user"}>
-          <AgentTable kit={kit} now={run.start + run.t * 1000} />
+          <Rehearsal kit={kit} now={run.start + run.t * 1000} />
         </MotionConfig>
       )}
     </main>
+  );
+}
+
+function Rehearsal({ kit, now }: { kit: Kit; now: number }) {
+  const scene = useAgentScene(kit, now);
+  const thread = useMemo(() => threadOf(kit, siteMeta), [kit]);
+  return (
+    <div className="mt-6 space-y-5">
+      <div className="aspect-[4/3] overflow-hidden rounded-[14px] border border-rule bg-sheet">
+        <AgentStage scene={scene} />
+      </div>
+      <div className="max-w-[440px] rounded-[14px] border border-rule bg-paper px-4 py-4">
+        <AgentThread kit={kit} scene={scene} thread={thread} now={now} />
+      </div>
+      <AgentPuck scene={scene} unread={0} hidden={false} onOpen={() => undefined} />
+    </div>
   );
 }
