@@ -33,12 +33,14 @@ export function CopyPanel({
   kit,
   step,
   phase,
+  fixesPhase,
   market,
   onHover,
 }: {
   kit: Kit;
   step: Step;
   phase: Phase;
+  fixesPhase?: Phase;
   market: MarketView | null;
   onHover: (r: InsightRef | null) => void;
 }) {
@@ -48,7 +50,17 @@ export function CopyPanel({
 
   return (
     <>
-      {fixes && fixes.items.length > 0 && <FixList fixes={fixes} onHover={onHover} />}
+      {fixes && fixes.items.length > 0 ? (
+        <FixList fixes={fixes} onHover={onHover} />
+      ) : (
+        !fixes &&
+        c &&
+        fixesPhase === "waiting" && (
+          <p className="flex-none rounded-[14px] border border-dashed border-rule-strong px-4 py-3 text-[0.88rem] text-ink-2">
+            Müşteri sesi sayfanızla karşılaştırılıyor. Sayfanız için değişiklikler burada listelenecek.
+          </p>
+        )
+      )}
       <div className="flex flex-col gap-4 rounded-[14px] border border-rule bg-sheet px-5 py-4">
         {c ? (
           <>
@@ -66,13 +78,15 @@ export function CopyPanel({
               </div>
               <CopyButton text={c.title} />
             </div>
-            <div className="flex items-start gap-3">
-              <p className="min-w-0 flex-1 text-[0.95rem] leading-relaxed text-ink-2">{c.shortDescription}</p>
-              <CopyButton text={c.shortDescription} />
-            </div>
+            {c.shortDescription && (
+              <div className="flex items-start gap-3">
+                <p className="min-w-0 flex-1 text-[0.95rem] leading-relaxed text-ink-2">{c.shortDescription}</p>
+                <CopyButton text={c.shortDescription} />
+              </div>
+            )}
             <details className="group rounded-[10px] border border-rule bg-sheet">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 text-[0.88rem] font-semibold [&::-webkit-details-marker]:hidden">
-                <span>Maddeler ve en çok sorulan soru</span>
+                <span>{c.faq.question ? "Maddeler ve en çok sorulan soru" : "Maddeler"}</span>
                 <svg width="12" height="12" viewBox="0 0 12 12" className="transition-transform duration-200 group-open:rotate-180" aria-hidden>
                   <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 </svg>
@@ -88,12 +102,18 @@ export function CopyPanel({
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 font-semibold">{c.faq.question}</p>
-                <p className="mt-0.5 text-ink-2">{c.faq.answer}</p>
+                {c.faq.question && (
+                  <>
+                    <p className="mt-3 font-semibold">{c.faq.question}</p>
+                    <p className="mt-0.5 text-ink-2">{c.faq.answer}</p>
+                  </>
+                )}
                 <CopyButton
                   className="mt-3"
                   label="Hepsini kopyala"
-                  text={[c.title, "", c.shortDescription, "", ...c.bullets.map((b) => `- ${b}`), "", c.faq.question, c.faq.answer].join("\n")}
+                  text={[c.title, c.shortDescription, c.bullets.map((b) => `- ${b}`).join("\n"), c.faq.question && `${c.faq.question}\n${c.faq.answer}`]
+                    .filter(Boolean)
+                    .join("\n\n")}
                 />
               </div>
             </details>

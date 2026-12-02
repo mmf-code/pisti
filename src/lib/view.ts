@@ -1,4 +1,7 @@
 import type { Kit, Offer, Step } from "./kit";
+import type { PageFixes } from "./page-coach";
+
+export type { PageFixes };
 
 export type Row = {
   key: string;
@@ -101,25 +104,8 @@ export function verdictOf(m: MarketView): Verdict {
   return m.sameCount > 0 ? "tied" : "cheapest";
 }
 
-export type PageFixes = {
-  pageRead: boolean;
-  items: {
-    id: string;
-    topic: string;
-    signal: "question" | "complaint" | "praise";
-    insight: { group: "praised" | "complaints" | "questions"; index: number };
-    mentions: number;
-    evidence: { quote: string; sourceUrl: string; site: string }[];
-    onPage: string | null;
-    action: "add" | "rewrite" | "answer";
-    where: "title" | "description" | "bullet" | "faq";
-    text: string;
-    question?: string;
-  }[];
-};
-
 export function fixesOf(kit: Kit): PageFixes | undefined {
-  const f = (kit as Kit & { fixes?: unknown }).fixes as Partial<PageFixes> | undefined;
+  const f = kit.fixes as Partial<PageFixes> | undefined;
   if (!f || !Array.isArray(f.items)) return undefined;
   if (!f.items.every((i) => i && Array.isArray(i.evidence) && i.insight != null)) return undefined;
   return f as PageFixes;

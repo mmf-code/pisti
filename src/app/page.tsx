@@ -10,11 +10,11 @@ const WHAT_YOU_SEE = [
   },
   {
     name: "Müşteri sesi",
-    text: "Pazaryeri yorumlarında en çok övülen, şikâyet edilen ve sorulan konular. Her biri müşterinin kendi cümlesiyle.",
+    text: "Kendi sitenizde olmayan yorumlar: pazaryerlerinde en çok övülen, şikâyet edilen ve sorulan konular. Her biri müşterinin kendi cümlesiyle.",
   },
   {
     name: "Sayfanız için içerik",
-    text: "Başlık, kısa açıklama, en çok sorulan soruya cevap, ürününüzün gerçek fotoğrafından kullanım sahnesi ve 5 saniyelik video.",
+    text: "Sayfanızda eksik olanlar için hazır satırlar, başlık ve kısa açıklama. Ürününüzün gerçek fotoğrafından kullanım sahnesi ve 5 saniyelik video.",
   },
   {
     name: "Mutfak",

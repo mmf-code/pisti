@@ -33,6 +33,7 @@ export function MediaPanel({
   const start = useRef<number | null>(null);
   const go = (i: number) => setPicked(Math.max(0, Math.min(SLIDES.length - 1, i)));
   const name = kit.product?.name ?? "Ürün";
+  const scene = kit.scene?.evidence[0];
 
   return (
     <div
@@ -59,6 +60,14 @@ export function MediaPanel({
           )}
         </figure>
         <figure className="relative h-full w-full shrink-0" aria-label="Üretilen kullanım sahnesi" aria-hidden={idx !== 1}>
+          {img.url && scene && (
+            <figcaption className="absolute inset-x-3 top-3 z-[1] max-w-[46ch] rounded-[10px] bg-sheet/92 px-3 py-2 text-[0.8rem] leading-snug text-ink-2 shadow-[0_1px_0_var(--rule)]">
+              Sahne bir müşteri yorumundan seçildi:{" "}
+              <a href={scene.sourceUrl} target="_blank" rel="noreferrer" tabIndex={idx === 1 ? 0 : -1} className="text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink">
+                “{scene.quote}”
+              </a>
+            </figcaption>
+          )}
           {img.url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={img.url} alt={`${name} kullanım sahnesi`} className="h-full w-full object-cover" draggable={false} />

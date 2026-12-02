@@ -76,7 +76,14 @@ export function Workbench({ initial }: { initial: Kit }) {
             imageNote={step("image").note}
             videoNote={step("video").note}
           />
-          <CopyPanel kit={kit} step={step("copy")} phase={phase("copy")} market={market} onHover={setHighlight} />
+          <CopyPanel
+            kit={kit}
+            step={step("copy")}
+            phase={phase("copy")}
+            fixesPhase={kit.steps.some((s) => s.id === "fixes") ? phase("fixes") : undefined}
+            market={market}
+            onHover={setHighlight}
+          />
         </div>
         <div className="flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0">
           <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} />

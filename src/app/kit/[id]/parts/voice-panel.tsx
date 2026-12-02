@@ -167,7 +167,7 @@ function Item({
       </span>
       <p className="flex justify-between gap-2 text-[0.9rem] font-semibold">
         <span className="min-w-0">{ins.title}</span>
-        <span className="num text-[0.78rem] font-medium whitespace-nowrap text-ink-3">
+        <span className="num text-[0.78rem] font-medium whitespace-nowrap text-ink-3" title={`${fmtInt(ins.mentions)} metinde geçiyor, ${ins.evidence.length} alıntı sayfada doğrulandı`}>
           {fmtInt(ins.mentions)} {col.unit}
         </span>
       </p>

@@ -1,4 +1,6 @@
-export type StepId = "source" | "discover" | "sources" | "analysis" | "copy" | "image" | "video";
+import type { PageFixes } from "./page-coach";
+
+export type StepId = "source" | "discover" | "sources" | "analysis" | "copy" | "fixes" | "image" | "video";
 
 export type StepStatus = "pending" | "running" | "done" | "failed" | "skipped";
 
@@ -101,7 +103,9 @@ export type Kit = {
     bullets: string[];
     faq: { question: string; answer: string };
   };
+  fixes?: PageFixes;
   media: { image: MediaJob; video: MediaJob };
+  scene?: { summary: string; evidence: Evidence[] };
   sources: SourceTrail[];
   calls?: ToolCall[];
   errors: string[];
@@ -113,6 +117,7 @@ export const STEP_DEFS: Omit<Step, "status">[] = [
   { id: "sources", label: "Kaynakları tara", sponsor: "Wiro + Scrape.do" },
   { id: "analysis", label: "Müşteri sesini analiz et", sponsor: "Wiro" },
   { id: "copy", label: "Ürün sayfası metnini yaz", sponsor: "Wiro" },
+  { id: "fixes", label: "Sayfanız için değişiklikleri çıkar", sponsor: "Wiro" },
   { id: "image", label: "Kullanım sahnesi görseli", sponsor: "fal" },
   { id: "video", label: "5 saniyelik video", sponsor: "fal" },
 ];

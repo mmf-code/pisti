@@ -228,8 +228,10 @@ function WaterfallRow({
   );
 }
 
+const startedAt = (c: ToolCall) => c.at - (c.ms ?? 0);
+
 function Calls({ kit, live }: { kit: Kit; live: boolean }) {
-  const calls = kit.calls ?? [];
+  const calls = [...(kit.calls ?? [])].sort((a, b) => startedAt(a) - startedAt(b));
   const box = useRef<HTMLDivElement>(null);
   const stepLabel = (id?: Step["id"]) => kit.steps.find((x) => x.id === id)?.label ?? "";
 
@@ -257,7 +259,7 @@ function Calls({ kit, live }: { kit: Kit; live: boolean }) {
         <tbody>
           {calls.map((c, i) => (
             <tr key={i} className={`border-b border-kitchen-line/60 align-top last:border-b-0 ${c.ok ? "" : "text-[#f0a493]"}`}>
-              <td className="num py-1.5 pr-3 pl-5 whitespace-nowrap text-kitchen-dim">+{secs(c.at - (c.ms ?? 0) - kit.createdAt)}</td>
+              <td className="num py-1.5 pr-3 pl-5 whitespace-nowrap text-kitchen-dim">+{secs(startedAt(c) - kit.createdAt)}</td>
               <td className="py-1.5 pr-3 whitespace-nowrap">
                 <span className="mr-1.5 inline-block h-2 w-2 rounded-[2px]" style={{ background: TOOL_COLOR[c.tool] }} aria-hidden />
                 {c.tool}
