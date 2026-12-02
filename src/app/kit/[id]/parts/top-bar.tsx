@@ -3,6 +3,7 @@
 import { LinkBar } from "@/app/link-bar";
 import { Wordmark } from "@/app/wordmark";
 import type { Kit, Step } from "@/lib/kit";
+import { ASK_PANEL_ID, ASK_TOGGLE_ID } from "./ask-panel";
 import { secs } from "./format";
 
 const SAY: Record<Step["status"], string> = { done: "tamam", running: "sürüyor", failed: "başarısız", skipped: "atlandı", pending: "sırada" };
@@ -14,7 +15,7 @@ const SEG: Record<Step["status"], string> = {
   pending: "bg-[#3a4640]",
 };
 
-export function TopBar({ kit, live, elapsed }: { kit: Kit; live: boolean; elapsed: number }) {
+export function TopBar({ kit, live, elapsed, askOpen, onAsk }: { kit: Kit; live: boolean; elapsed: number; askOpen: boolean; onAsk: (open: boolean) => void }) {
   const running = kit.steps.filter((s) => s.status === "running");
   const failed = kit.steps.filter((s) => s.status === "failed").length;
   const status = live
@@ -55,6 +56,16 @@ export function TopBar({ kit, live, elapsed }: { kit: Kit; live: boolean; elapse
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <button
+            id={ASK_TOGGLE_ID}
+            type="button"
+            aria-expanded={askOpen}
+            aria-controls={ASK_PANEL_ID}
+            onClick={() => onAsk(!askOpen)}
+            className="btn h-9 min-h-0 bg-marker px-3.5 text-[0.88rem] text-ink hover:bg-[#f8e46a] focus-visible:outline-sheet"
+          >
+            Kite sor
+          </button>
           <a
             href={pdfReady ? `/api/kits/${kit.id}/pdf` : undefined}
             aria-disabled={!pdfReady}
