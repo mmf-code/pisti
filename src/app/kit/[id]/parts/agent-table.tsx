@@ -137,15 +137,16 @@ export function AgentStage({ scene }: { scene: Scene }) {
   );
 }
 
-export function AgentPuck({ scene, unread, hidden, onOpen }: { scene: Scene; unread: number; hidden: boolean; onOpen: () => void }) {
+export function AgentPuck({ id, scene, unread, hidden, onOpen }: { id?: string; scene: Scene; unread: number; hidden: boolean; onOpen: () => void }) {
   const reduced = useReducedMotionConfig() ?? false;
   const gazeX = useMotionValue(0);
   const gazeY = useMotionValue(0);
-  const say = scene.live ? scene.line : "Kite sor";
+  const say = scene.live ? scene.line : "Ajana sor";
   return (
     <AnimatePresence>
       {!hidden && (
         <motion.button
+          id={id}
           type="button"
           onClick={onOpen}
           aria-label={`Pişti ajanı: ${scene.line}. Sohbeti aç${unread ? `. ${unread} yeni mesaj` : ""}`}

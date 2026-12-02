@@ -156,3 +156,21 @@ export function priceScale(others: number[], own: number | null): PriceScale {
   const b = Math.max(hi, own ?? hi);
   return { at: (p) => lerp(p, a, b, AXIS_PAD, 1 - AXIS_PAD), broken: null, lo, hi };
 }
+
+export type CouponPlan = {
+  pct: number;
+  price: number;
+  cheaper: number;
+  total: number;
+  median: number;
+};
+
+export function couponPlan(market: MarketView): CouponPlan | null {
+  const src = market.sourcePrice;
+  if (src == null || src <= 0 || market.keptCount === 0 || src <= market.median) return null;
+  const pct = Math.ceil(((src - market.median) / src) * 100);
+  if (pct < 1 || pct > 90) return null;
+  const price = Math.round(src * (100 - pct)) / 100;
+  const others = market.rows.filter((r) => !r.isSource && !r.outlier && r.price != null).map((r) => r.price!);
+  return { pct, price, cheaper: others.filter((p) => p < price).length, total: others.length, median: market.median };
+}

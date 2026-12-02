@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Kit, Offer } from "./kit";
 import { siteMeta } from "./site-logos.ts";
-import { fixesOf, marketLanes, marketView, platformOf, priceScale, scanView, stepPhase, verdictOf } from "./view.ts";
+import { couponPlan, fixesOf, marketLanes, marketView, platformOf, priceScale, scanView, stepPhase, verdictOf } from "./view.ts";
 
 const offer = (o: Partial<Offer>): Offer => ({
   site: "Trendyol",
@@ -207,4 +207,16 @@ test("priceScale cuts the axis only when your price is far outside the others", 
 
   assert.equal(priceScale([500], null).at(500), 0.5);
   assert.equal(priceScale([], 500).at(500), 0.5);
+});
+
+test("couponPlan brings a price above the median down to it, and stays silent otherwise", () => {
+  const make = (you: number | null, others: number[], median: number) =>
+    marketView(kitWith([offer({ site: "Arzum", price: you, isSource: true }), ...others.map((p, i) => offer({ site: `Trendyol/S${i}`, price: p }))], { min: Math.min(...others), max: Math.max(...others, you ?? 0), median, sourcePrice: you, positionPct: 0, siteCount: 2, summary: "" }))!;
+  const plan = couponPlan(make(3299, [1700, 1742, 1800, 2030], 1742))!;
+  assert.equal(plan.pct, 48);
+  assert.equal(plan.price, 1715.48);
+  assert.ok(plan.price <= 1742);
+  assert.deepEqual([plan.cheaper, plan.total], [1, 4]);
+  assert.equal(couponPlan(make(1700, [1700, 1800], 1750)), null);
+  assert.equal(couponPlan(make(null, [1700, 1800], 1750)), null);
 });

@@ -5,11 +5,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Kit, Step } from "@/lib/kit";
 import { fmtTL } from "@/lib/market";
 import { siteMeta } from "@/lib/site-logos";
-import { marketLanes, priceScale, scanView, verdictOf, type MarketView, type Phase, type Row } from "@/lib/view";
+import { couponPlan, marketLanes, priceScale, scanView, verdictOf, type CouponPlan, type MarketView, type Phase, type Row } from "@/lib/view";
 import { SiteLogo } from "./icons";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const COMPACT_LANES = 6;
+const COUPON = "coupon";
 
 export function MarketPanel({
   kit,
@@ -19,6 +20,7 @@ export function MarketPanel({
   selected,
   onSelect,
   onExpand,
+  onAskAgent,
 }: {
   kit: Kit;
   step: Step;
@@ -27,6 +29,7 @@ export function MarketPanel({
   selected: string | null;
   onSelect: (siteKey: string | null) => void;
   onExpand?: () => void;
+  onAskAgent?: () => void;
 }) {
   const scan = scanView(kit);
   const others = market?.rows.filter((r) => !r.isSource) ?? [];
@@ -49,7 +52,7 @@ export function MarketPanel({
         </span>
       </div>
       {market ? (
-        <MarketChart market={market} selected={selected} onSelect={onSelect} maxLanes={COMPACT_LANES} onMore={onExpand} />
+        <MarketChart market={market} selected={selected} onSelect={onSelect} maxLanes={COMPACT_LANES} onMore={onExpand} onAskAgent={onAskAgent} />
       ) : (
         <ScanWall kit={kit} phase={phase} />
       )}
@@ -57,7 +60,7 @@ export function MarketPanel({
   );
 }
 
-function Verdict({ market, step, phase }: { market: MarketView | null; step: Step; phase: Phase }) {
+export function Verdict({ market, step, phase }: { market: MarketView | null; step: Step; phase: Phase }) {
   if (!market) {
     return (
       <p className="font-display text-[1.15rem] leading-snug font-semibold text-ink-2">
@@ -179,6 +182,7 @@ export function MarketChart({
   roomy = false,
   maxLanes,
   onMore,
+  onAskAgent,
 }: {
   market: MarketView;
   selected: string | null;
@@ -186,6 +190,7 @@ export function MarketChart({
   roomy?: boolean;
   maxLanes?: number;
   onMore?: () => void;
+  onAskAgent?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
@@ -203,6 +208,8 @@ export function MarketChart({
   }, []);
 
   const all = useMemo(() => marketLanes(market, (p) => siteMeta(p).key), [market]);
+  const plan = useMemo(() => couponPlan(market), [market]);
+  const couponOn = plan != null && ((hot ?? pinned) === COUPON || (hot ?? pinned) == null);
   const own = all.find((l) => l.isSource);
   const shops = all.filter((l) => !l.isSource);
   const shown = maxLanes && shops.length > maxLanes ? shops.slice(0, maxLanes) : shops;
@@ -331,6 +338,37 @@ export function MarketChart({
                   );
                 }),
               )}
+
+              {plan && own && ownX != null && (
+                <>
+                  <span
+                    aria-hidden
+                    className="absolute border-t-[1.5px] border-dashed border-ink/60"
+                    style={{ left: Math.min(x(plan.price), ownX), width: Math.abs(ownX - x(plan.price)), top: (lanes.length - 0.5) * H }}
+                  />
+                  <motion.button
+                    type="button"
+                    aria-pressed={pinned === COUPON}
+                    aria-label={`Pişti'nin kupon önerisi: yüzde ${plan.pct} kuponla ${fmtTL(plan.price)}`}
+                    className={`absolute z-[4] grid place-items-center rounded-[4px] border-[1.5px] border-dashed border-ink bg-marker/35 ${
+                      (hot ?? pinned) === COUPON ? "shadow-[0_0_0_2px_var(--sheet),0_0_0_3.5px_var(--ink)]" : "shadow-[0_0_0_1.5px_var(--sheet)]"
+                    }`}
+                    style={{ left: x(plan.price) - (cw + 6) / 2, top: (lanes.length - 1) * H + (H - ch - 6) / 2, width: cw + 6, height: ch + 6 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: (hot ?? pinned) === COUPON ? 1.25 : 1 }}
+                    transition={{ duration: 0.25, ease: EASE, delay: reduce ? 0 : 0.6 }}
+                    onMouseEnter={() => setHot(COUPON)}
+                    onMouseLeave={() => setHot(null)}
+                    onFocus={() => setHot(COUPON)}
+                    onBlur={() => setHot(null)}
+                    onClick={() => setPinned(pinned === COUPON ? null : COUPON)}
+                  >
+                    <span aria-hidden className="text-[0.62rem] leading-none font-bold text-ink">
+                      %
+                    </span>
+                  </motion.button>
+                </>
+              )}
             </>
           )}
         </div>
@@ -371,7 +409,32 @@ export function MarketChart({
         </p>
       )}
 
-      {active && <OfferLine r={active} market={market} lo={scale.lo} alsoOn={alsoOn} />}
+      {couponOn && plan ? <CouponLine plan={plan} market={market} onAskAgent={onAskAgent} /> : active && <OfferLine r={active} market={market} lo={scale.lo} alsoOn={alsoOn} />}
+    </div>
+  );
+}
+
+function CouponLine({ plan, market, onAskAgent }: { plan: CouponPlan; market: MarketView; onAskAgent?: () => void }) {
+  const dearer = plan.total - plan.cheaper;
+  return (
+    <div className="mt-2 flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-dashed border-ink/50 bg-marker/20 px-3 py-2 text-[0.84rem]">
+      <svg width="20" height="20" viewBox="0 0 22 22" fill="none" aria-hidden className="shrink-0">
+        <rect x="2.5" y="4" width="10" height="14" rx="2" transform="rotate(-10 7.5 11)" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="9" y="3.5" width="10" height="14" rx="2" transform="rotate(8 14 10.5)" fill="currentColor" />
+      </svg>
+      <b className="font-semibold">Pişti&apos;nin önerisi</b>
+      <span>
+        <b className="num">%{plan.pct} kupon</b> tanımlarsanız fiyatınız <b className="num rounded-[4px] bg-marker px-1">{fmtTL(plan.price)}</b> olur, pazarın ortancasına ({fmtTL(market.median)}) iner.
+      </span>
+      <span className="num text-ink-2">
+        {plan.total} tekliften {dearer} tanesi sizden pahalı kalır{plan.cheaper > 0 ? `, ${plan.cheaper} tanesi ucuz` : ""}.
+      </span>
+      <span className="basis-full text-[0.76rem] text-ink-2">Sayıları kod hesapladı. Satış verisi yok: bu bir fiyat konumu hesabı, kâr hesabı değil.</span>
+      {onAskAgent && (
+        <button type="button" onClick={onAskAgent} className="btn btn-ink ml-auto h-8 min-h-0 px-3 text-[0.8rem]">
+          Ajana sor
+        </button>
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { ASK_TOGGLE_ID, AskPanel } from "./parts/ask-panel";
 import { CopyPanel } from "./parts/copy-panel";
 import { isLive, totalMs, type InsightRef } from "./parts/format";
 import { KitchenDrawer, useKitchenOpen } from "./parts/kitchen-drawer";
+import { LiveStage } from "./parts/live-stage";
 import { MarketChart, MarketPanel, OfferRows } from "./parts/market-panel";
 import { MediaPanel } from "./parts/media-panel";
 import { PanelWindow } from "./parts/panel-window";
@@ -35,8 +36,15 @@ export function Workbench({ initial }: { initial: Kit }) {
   const [win, setWin] = useState<"market" | "voice" | null>(null);
   const closeAsk = useCallback(() => {
     setAskOpen(false);
-    document.getElementById(ASK_TOGGLE_ID)?.focus();
+    requestAnimationFrame(() => document.getElementById(ASK_TOGGLE_ID)?.focus());
   }, []);
+  const [opened, setOpened] = useState(false);
+  const focusView = kit.status === "running" && !opened;
+  const [seed, setSeed] = useState<{ n: number; text: string } | null>(null);
+  const askAboutCoupon = () => {
+    setSeed((s) => ({ n: (s?.n ?? 0) + 1, text: "Fiyatım pazarın üstünde. İndirim ya da kupon yapmalı mıyım, pazar ve yorumlar ne diyor?" }));
+    setAskOpen(true);
+  };
   const live = isLive(kit);
   const scene = useAgentScene(kit, now);
   const thread = useMemo(() => threadOf(kit, siteMeta), [kit]);
@@ -80,7 +88,7 @@ export function Workbench({ initial }: { initial: Kit }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper min-[1100px]:h-dvh min-[1100px]:overflow-hidden">
-      <TopBar kit={kit} live={live} elapsed={totalMs(kit, now)} askOpen={askOpen} onAsk={(v) => (v ? setAskOpen(true) : closeAsk())} />
+      <TopBar kit={kit} live={live} elapsed={totalMs(kit, now)} />
       {!live && kit.status === "failed" && (
         <div role="status" className="mx-3 mt-3 flex flex-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[12px] border border-complaint/40 bg-sheet px-4 py-2.5 text-[0.88rem] sm:mx-4">
           <b className="text-complaint">Tarama yarıda kaldı.</b>
@@ -93,6 +101,9 @@ export function Workbench({ initial }: { initial: Kit }) {
           Bu mağazanın sayfası yalnızca tarayıcıda yükleniyor, fiyatı okunamadı. Ürün linkten tanındı; bilgi, fotoğraf ve yorumlar eşleşen sitelerden alındı.
         </p>
       )}
+      {focusView ? (
+        <LiveStage kit={kit} scene={scene} market={market} marketStep={marketStep} marketPhase={stepPhase(marketStep, live)} onOpen={() => setOpened(true)} />
+      ) : (
       <main className="grid flex-1 grid-cols-1 gap-4 p-3 sm:p-4 min-[1100px]:min-h-0 min-[1100px]:grid-cols-[minmax(420px,41%)_minmax(0,1fr)]">
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
           <MediaPanel
@@ -114,7 +125,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           />
         </div>
         <div className="scroll-quiet flex min-w-0 flex-col gap-4 max-[1099px]:order-first min-[1100px]:min-h-0 min-[1100px]:overflow-auto">
-          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} />
+          <MarketPanel kit={kit} step={marketStep} phase={stepPhase(marketStep, live)} market={market} selected={selected} onSelect={setSelected} onExpand={() => setWin("market")} onAskAgent={askAboutCoupon} />
           <SignalsStrip kit={kit} step={kit.steps.find((s) => s.id === "signals")} phase={stepPhase(kit.steps.find((s) => s.id === "signals"), live)} />
           <div className="flex flex-none flex-col min-[1100px]:h-[calc(100dvh-9.5rem)] min-[1100px]:min-h-[520px]">
             <VoicePanel
@@ -135,6 +146,7 @@ export function Workbench({ initial }: { initial: Kit }) {
           </div>
         </div>
       </main>
+      )}
       <PanelWindow open={win === "market"} onClose={() => setWin(null)} title="Pazar: bütün teklifler" note={market ? `${market.rows.length} satır, ${market.keptCount} teklif grafikte` : undefined}>
         {market && (
           <div className="mx-auto max-w-[1180px] space-y-5">
@@ -161,9 +173,9 @@ export function Workbench({ initial }: { initial: Kit }) {
           </div>
         )}
       </PanelWindow>
-      <AgentPuck scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
+      <AgentPuck id={ASK_TOGGLE_ID} scene={scene} unread={Math.max(0, thread.length - seen)} hidden={askOpen} onOpen={() => setAskOpen(true)} />
       <KitchenDrawer kit={kit} live={live} now={now} open={kitchenOpen} onOpen={setKitchenOpen} />
-      <AskPanel kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} />
+      <AskPanel kit={kit} scene={scene} thread={thread} kitNow={now} open={askOpen} onClose={closeAsk} seed={seed} />
     </div>
   );
 }

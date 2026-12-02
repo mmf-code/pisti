@@ -50,6 +50,7 @@ export function AskPanel({
   kitNow,
   open,
   onClose,
+  seed,
 }: {
   kit: Kit;
   scene: Scene;
@@ -57,9 +58,15 @@ export function AskPanel({
   kitNow: number;
   open: boolean;
   onClose: () => void;
+  seed?: { n: number; text: string } | null;
 }) {
   const [items, setItems] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
+  const [seeded, setSeeded] = useState(0);
+  if (seed && seed.n !== seeded) {
+    setSeeded(seed.n);
+    setDraft(seed.text);
+  }
   const [now, setNow] = useState(0);
   const seq = useRef(0);
   const log = useRef<HTMLDivElement>(null);
@@ -127,7 +134,7 @@ export function AskPanel({
       {open && (
         <motion.aside
           id={ASK_PANEL_ID}
-          aria-label="Kite sor"
+          aria-label="Pişti ajanı"
           className="fixed inset-x-0 top-0 bottom-11 z-[35] flex flex-col border-ink bg-paper shadow-[-22px_0_44px_-28px_rgb(23_32_27/0.55)] sm:left-auto sm:w-[440px] sm:border-l lg:top-14"
           initial={reduce ? { opacity: 0 } : { x: "100%" }}
           animate={reduce ? { opacity: 1 } : { x: 0 }}
@@ -136,7 +143,7 @@ export function AskPanel({
         >
           <div className="flex flex-none items-start gap-3 border-b border-rule bg-sheet px-4 py-3 sm:px-5">
             <div className="min-w-0">
-              <h2 className="text-[1.05rem] font-bold">Kite sor</h2>
+              <h2 className="text-[1.05rem] font-bold">Pişti ajanı</h2>
               <p className="mt-0.5 text-[0.8rem] leading-[1.45] text-ink-2">Cevap yalnız bu kitin doğrulanmış verisinden yazılır. Kaynağı olmayan cümleyi kod siler.</p>
             </div>
             <button type="button" onClick={onClose} className="btn ml-auto h-8 min-h-0 flex-none border border-rule px-2.5 text-[0.8rem] hover:border-ink-2">
