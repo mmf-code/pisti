@@ -548,8 +548,8 @@ export function OfferRows({ market, selected, onSelect }: { market: MarketView; 
               }`}
             >
               <SiteLogo logo={m.logo} mono={m.mono} />
-              <span className="min-w-0 truncate text-[0.78rem] text-ink-2">
-                <b className="mr-1.5 text-[0.88rem] font-semibold text-ink">{r.isSource ? "Sizin sayfanız" : m.name}</b>
+              <span className="min-w-0 text-[0.78rem] text-ink-2 sm:truncate">
+                <b className="mr-1.5 text-[0.88rem] font-semibold text-ink max-sm:block">{r.isSource ? "Sizin sayfanız" : m.name}</b>
                 {r.isSource ? m.name : r.inStock === false ? <span className="font-semibold text-ink-3">Tükendi</span> : r.seller}
               </span>
               <span className={`num text-[0.75rem] whitespace-nowrap ${r.outlier ? "text-ink-3" : cheapest ? "font-semibold text-praise" : (r.deltaPct ?? 0) >= 20 ? "font-semibold text-complaint" : "text-ink-2"}`}>
