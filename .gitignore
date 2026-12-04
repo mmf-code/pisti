@@ -45,3 +45,6 @@ next-env.d.ts
 
 # kit data (local store)
 /.data/
+
+# hand-in files
+/teslim/

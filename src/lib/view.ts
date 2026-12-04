@@ -1,5 +1,5 @@
 import type { Kit, Offer, Step } from "./kit";
-import type { PageFixes } from "./page-coach";
+import type { PageFixes } from "./page-fixes";
 
 export type { PageFixes };
 

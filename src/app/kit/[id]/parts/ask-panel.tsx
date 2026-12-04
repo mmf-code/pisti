@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Scene, ThreadEntry } from "@/lib/agent-scene";
 import type { Kit } from "@/lib/kit";
-import type { AskResult, SourceRef } from "@/lib/sales-agent";
+import type { AskResult, SourceRef } from "@/lib/ask";
 import { AgentThread } from "./agent-thread";
 import { host, secs } from "./format";
 

@@ -1,5 +1,5 @@
 import type { Depth } from "./depth";
-import type { PageFixes } from "./page-coach";
+import type { PageFixes } from "./page-fixes";
 
 export type StepId = "source" | "discover" | "sources" | "analysis" | "signals" | "copy" | "fixes" | "image" | "video";
 
